@@ -13,28 +13,27 @@ export default function EventsPage() {
   const cfg = AGE_CONFIGS[ageGroup];
 
   return (
-    <div className="space-y-6 pb-8 max-w-4xl">
+    <div className="max-w-3xl space-y-6 pb-8">
       <div>
         <h2 className="font-display text-2xl font-bold tracking-tight">
-          Events &amp; Awareness Campaigns
+          Events &amp; GBV Prevention Campaigns
         </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Community workshops, radio/SMS drives, and workshops curated for {cfg.label} (
-          {cfg.ageRange}).
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Workshops and community drives tailored for {cfg.label} ({cfg.ageRange}).
         </p>
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
         {profile.events.map((ev) => (
-          <Card key={ev.id} className="flex flex-col justify-between">
-            <CardHeader>
+          <Card key={ev.id} className="flex flex-col justify-between shadow-soft">
+            <CardHeader className="pb-3">
               <div className="flex items-center justify-between gap-2">
                 <Badge variant="default">
                   <Radio className="h-3 w-3" /> {ev.format}
                 </Badge>
                 {ev.rsvped && (
                   <Badge variant="success">
-                    <CheckCircle2 className="h-3 w-3" /> Registered (Demo)
+                    <CheckCircle2 className="h-3 w-3" /> Registered
                   </Badge>
                 )}
               </div>
@@ -53,6 +52,7 @@ export default function EventsPage() {
               <p className="text-sm text-muted-foreground leading-relaxed">{ev.description}</p>
               <Button
                 variant={ev.rsvped ? "outline" : "default"}
+                size="sm"
                 className="w-full"
                 onClick={() => toggleEventRsvp(ev.id)}
               >

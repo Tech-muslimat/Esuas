@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { Moon, Sun, Wifi, WifiOff, RotateCcw, Shield, UserCheck } from "lucide-react";
+import Link from "next/link";
+import { Moon, Sun, Wifi, WifiOff, RotateCcw, Accessibility, ArrowRight } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
 import { AgeGroup } from "@/types/dashboard";
@@ -22,23 +23,19 @@ export default function SettingsPage() {
   } = useSafeSteps();
 
   return (
-    <div className="space-y-6 pb-8 max-w-3xl">
+    <div className="max-w-3xl space-y-6 pb-8">
       <div>
         <h2 className="font-display text-2xl font-bold tracking-tight">Settings &amp; Privacy</h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          Configure appearance, offline-first mode, and isolated age-group profiles.
+        <p className="text-sm text-muted-foreground mt-0.5">
+          Manage your active age profile, theme, and offline simulation.
         </p>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <UserCheck className="h-4 w-4 text-primary" />
-            Active Age Profile ({profile.displayName})
-          </CardTitle>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Active Age Profile ({profile.displayName})</CardTitle>
           <CardDescription>
-            Each age group maintains strict separation of learning data, tutor history, and
-            community threads.
+            Progress, tutor chats, and reflections stay strictly isolated per age group.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
@@ -50,7 +47,7 @@ export default function SettingsPage() {
                 key={group}
                 type="button"
                 onClick={() => setAgeGroup(group)}
-                className={`rounded-2xl border p-4 text-left transition-all ${
+                className={`rounded-xl border p-3.5 text-left transition-all ${
                   active
                     ? "border-primary bg-primary/10 ring-2 ring-primary/20"
                     : "border-border hover:bg-muted"
@@ -58,7 +55,6 @@ export default function SettingsPage() {
               >
                 <p className="font-display font-semibold text-sm">{cfg.label}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">{cfg.ageRange}</p>
-                <p className="text-[11px] text-primary mt-2 font-medium">{cfg.toneTag}</p>
               </button>
             );
           })}
@@ -66,60 +62,63 @@ export default function SettingsPage() {
       </Card>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Appearance &amp; Offline Mode</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="flex items-center justify-between rounded-xl border border-border p-4">
+        <CardContent className="divide-y divide-border/70 p-0">
+          <div className="flex items-center justify-between p-4">
             <div className="flex items-center gap-3">
-              {isDark ? <Moon className="h-5 w-5 text-primary" /> : <Sun className="h-5 w-5 text-amber-500" />}
+              {isDark ? (
+                <Moon className="h-4 w-4 text-primary" />
+              ) : (
+                <Sun className="h-4 w-4 text-amber-500" />
+              )}
               <div>
                 <p className="text-sm font-semibold">Dark Mode</p>
-                <p className="text-xs text-muted-foreground">
-                  Deep navy and charcoal theme for low-light comfort
-                </p>
+                <p className="text-xs text-muted-foreground">Deep navy &amp; charcoal theme</p>
               </div>
             </div>
             <Switch checked={isDark} onCheckedChange={toggleTheme} />
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-border p-4">
+          <div className="flex items-center justify-between p-4">
             <div className="flex items-center gap-3">
               {isOnline ? (
-                <Wifi className="h-5 w-5 text-teal-600" />
+                <Wifi className="h-4 w-4 text-teal-600" />
               ) : (
-                <WifiOff className="h-5 w-5 text-amber-500" />
+                <WifiOff className="h-4 w-4 text-amber-500" />
               )}
               <div>
-                <p className="text-sm font-semibold">Simulated Offline-First Mode</p>
+                <p className="text-sm font-semibold">Offline-First Simulation</p>
                 <p className="text-xs text-muted-foreground">
-                  Test cached lessons and offline RAG companion responses
+                  Preview cached lessons &amp; local RAG knowledge
                 </p>
               </div>
             </div>
             <Switch checked={!isOnline} onCheckedChange={toggleOnlineMode} />
           </div>
+
+          <Link
+            href="/accessibility"
+            className="flex items-center justify-between p-4 hover:bg-muted/40 transition-colors"
+          >
+            <div className="flex items-center gap-3">
+              <Accessibility className="h-4 w-4 text-primary" />
+              <div>
+                <p className="text-sm font-semibold">Accessibility &amp; Languages</p>
+                <p className="text-xs text-muted-foreground">
+                  Font size, high contrast, read-aloud &amp; 5 languages
+                </p>
+              </div>
+            </div>
+            <ArrowRight className="h-4 w-4 text-muted-foreground" />
+          </Link>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <Shield className="h-4 w-4 text-teal-600" />
-            Demo Session Storage
-          </CardTitle>
-          <CardDescription>
-            Reset only the active age group&apos;s demo progress without affecting other age
-            groups.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button variant="outline" onClick={resetCurrentAgeDemoData}>
-            <RotateCcw className="h-4 w-4" />
-            Reset {AGE_CONFIGS[ageGroup].label} Demo Data
-          </Button>
-        </CardContent>
-      </Card>
+      <div className="flex justify-end">
+        <Button variant="outline" size="sm" onClick={resetCurrentAgeDemoData}>
+          <RotateCcw className="h-3.5 w-3.5" />
+          Reset {AGE_CONFIGS[ageGroup].label} Demo Data
+        </Button>
+      </div>
     </div>
   );
 }

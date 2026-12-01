@@ -223,6 +223,8 @@ export interface ParentEducatorSettings {
   childAccessEnabled: boolean;
   guardianConsentGranted: boolean;
   consentUpdatedDate: string;
+  guardianPasscode: string;
+  agePasscodes: Record<AgeGroup, string>;
   allowedModules: {
     bodyAutonomy: boolean;
     safeSecrets: boolean;

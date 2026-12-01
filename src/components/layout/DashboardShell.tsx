@@ -9,6 +9,7 @@ import { TopNav } from "./TopNav";
 import { AGE_CONFIGS } from "@/lib/age-config";
 import { AgeGroup } from "@/types/dashboard";
 import { Button } from "@/components/ui/button";
+import { PasscodeGateModal } from "@/components/interactive/PasscodeGateModal";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const { isLoggedOut, signInAsAgeGroup } = useSafeSteps();
@@ -86,6 +87,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             </Button>
           </div>
         </motion.div>
+        <PasscodeGateModal />
       </div>
     );
   }
@@ -103,6 +105,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {children}
         </main>
       </div>
+      <PasscodeGateModal />
     </div>
   );
 }

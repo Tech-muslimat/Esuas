@@ -54,8 +54,11 @@ interface SafeStepsContextValue {
   mobileMenuOpen: boolean;
   searchQuery: string;
   isLoggedOut: boolean;
+  pendingAgeTarget: AgeGroup | null;
   tutorMessages: TutorMessage[];
   setAgeGroup: (next: AgeGroup) => void;
+  cancelAgeSwitch: () => void;
+  confirmAgeSwitchWithPasscode: (code: string) => boolean;
   toggleTheme: () => void;
   toggleOnlineMode: () => void;
   toggleSidebarCollapsed: () => void;
@@ -125,6 +128,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoggedOut, setIsLoggedOut] = useState(false);
+  const [pendingAgeTarget, setPendingAgeTarget] = useState<AgeGroup | null>(null);
 
   const [tutorByAge, setTutorByAge] = useState<Record<AgeGroup, TutorMessage[]>>(() => ({
     child: [buildInitialTutorGreeting(AGE_PROFILES.child, true)],
@@ -152,7 +156,15 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
 
       const savedParent = localStorage.getItem(PARENT_KEY);
       if (savedParent) {
-        setParentEducator({ ...DEFAULT_PARENT_EDUCATOR, ...JSON.parse(savedParent) });
+        const parsedParent = JSON.parse(savedParent) as Partial<ParentEducatorSettings>;
+        setParentEducator({
+          ...DEFAULT_PARENT_EDUCATOR,
+          ...parsedParent,
+          agePasscodes: {
+            ...DEFAULT_PARENT_EDUCATOR.agePasscodes,
+            ...(parsedParent.agePasscodes ?? {}),
+          },
+        });
       }
 
       (["child", "teen", "adult"] as AgeGroup[]).forEach((group) => {
@@ -211,17 +223,54 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     [ageGroup, updateProfileForGroup]
   );
 
-  const setAgeGroup = useCallback((next: AgeGroup) => {
+  const applyAgeGroupSwitch = useCallback((next: AgeGroup) => {
     setAgeGroupState(next);
     setSearchQuery("");
     setMobileMenuOpen(false);
     setIsLoggedOut(false);
+    setPendingAgeTarget(null);
     try {
       localStorage.setItem(ACTIVE_AGE_KEY, next);
     } catch {
       // Ignore
     }
   }, []);
+
+  const setAgeGroup = useCallback(
+    (next: AgeGroup) => {
+      if (next === ageGroup && !isLoggedOut) {
+        setMobileMenuOpen(false);
+        return;
+      }
+      setMobileMenuOpen(false);
+      setPendingAgeTarget(next);
+    },
+    [ageGroup, isLoggedOut]
+  );
+
+  const cancelAgeSwitch = useCallback(() => {
+    setPendingAgeTarget(null);
+  }, []);
+
+  const confirmAgeSwitchWithPasscode = useCallback(
+    (code: string) => {
+      if (!pendingAgeTarget) return false;
+      const expected =
+        parentEducator.agePasscodes?.[pendingAgeTarget] ??
+        parentEducator.guardianPasscode;
+      if (code.trim() === expected) {
+        applyAgeGroupSwitch(pendingAgeTarget);
+        return true;
+      }
+      return false;
+    },
+    [
+      applyAgeGroupSwitch,
+      parentEducator.agePasscodes,
+      parentEducator.guardianPasscode,
+      pendingAgeTarget,
+    ]
+  );
 
   const toggleTheme = useCallback(() => {
     setIsDark((prev) => {
@@ -262,6 +311,9 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       const next = {
         ...prev,
         ...updates,
+        agePasscodes: updates.agePasscodes
+          ? { ...prev.agePasscodes, ...updates.agePasscodes }
+          : prev.agePasscodes,
         allowedModules: updates.allowedModules
           ? { ...prev.allowedModules, ...updates.allowedModules }
           : prev.allowedModules,
@@ -669,13 +721,10 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     setIsLoggedOut(true);
   }, []);
 
-  const signInAsAgeGroup = useCallback(
-    (group: AgeGroup) => {
-      setAgeGroup(group);
-      setIsLoggedOut(false);
-    },
-    [setAgeGroup]
-  );
+  const signInAsAgeGroup = useCallback((group: AgeGroup) => {
+    setMobileMenuOpen(false);
+    setPendingAgeTarget(group);
+  }, []);
 
   const resetCurrentAgeDemoData = useCallback(() => {
     const fresh = getInitialProfileForAge(ageGroup);
@@ -718,8 +767,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       mobileMenuOpen,
       searchQuery,
       isLoggedOut,
+      pendingAgeTarget,
       tutorMessages: tutorByAge[ageGroup],
       setAgeGroup,
+      cancelAgeSwitch,
+      confirmAgeSwitchWithPasscode,
       toggleTheme,
       toggleOnlineMode,
       toggleSidebarCollapsed,
@@ -759,8 +811,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       mobileMenuOpen,
       searchQuery,
       isLoggedOut,
+      pendingAgeTarget,
       tutorByAge,
       setAgeGroup,
+      cancelAgeSwitch,
+      confirmAgeSwitchWithPasscode,
       toggleTheme,
       toggleOnlineMode,
       toggleSidebarCollapsed,

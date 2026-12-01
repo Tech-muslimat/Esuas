@@ -29,6 +29,12 @@ export const DEFAULT_PARENT_EDUCATOR: ParentEducatorSettings = {
   childAccessEnabled: true,
   guardianConsentGranted: true,
   consentUpdatedDate: "2026-11-28",
+  guardianPasscode: "1234",
+  agePasscodes: {
+    child: "1234",
+    teen: "1234",
+    adult: "1234",
+  },
   allowedModules: {
     bodyAutonomy: true,
     safeSecrets: true,

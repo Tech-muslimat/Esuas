@@ -16,10 +16,11 @@ import {
   Heart,
   MessageSquareText,
   Users,
-  BookCheck,
   ShieldCheck,
   Lock,
   CheckCircle2,
+  Hand,
+  Lightbulb,
 } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { speakText } from "@/lib/speech";
@@ -31,6 +32,7 @@ import {
   AnimatedAiCompanion,
   LessonIllustration,
   MascotIllustration,
+  ProgressRing,
 } from "./Illustrations";
 import { LearningPathPreview } from "./LearningPathPreview";
 import { LessonQuizModal } from "@/components/interactive/LessonQuizModal";
@@ -44,15 +46,94 @@ import {
 } from "@/components/ui/dialog";
 
 /* -------------------------------------------------------------------------- */
+/* Reusable Interactive GBV Myth vs. Reality Card                             */
+/* -------------------------------------------------------------------------- */
+function MythVsRealityCard({
+  statement,
+  isFact,
+  explanation,
+  mature = false,
+}: {
+  statement: string;
+  isFact: boolean;
+  explanation: string;
+  mature?: boolean;
+}) {
+  const [picked, setPicked] = useState<null | "myth" | "fact">(null);
+  const isCorrect =
+    picked !== null && ((picked === "fact" && isFact) || (picked === "myth" && !isFact));
+
+  return (
+    <Card className={mature ? "rounded-xl shadow-soft" : "rounded-2xl shadow-soft"}>
+      <CardContent className="p-5 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
+            <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
+            Quick GBV Awareness Check
+          </span>
+          {picked && (
+            <Badge variant={isCorrect ? "success" : "amber"} className="text-[10px]">
+              {isFact ? "Reality" : "Myth"}
+            </Badge>
+          )}
+        </div>
+
+        <p className="text-sm font-medium leading-snug text-foreground">
+          &ldquo;{statement}&rdquo;
+        </p>
+
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant={picked === "myth" ? (isFact ? "destructive" : "secondary") : "outline"}
+            onClick={() => setPicked("myth")}
+          >
+            Myth
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant={picked === "fact" ? (isFact ? "secondary" : "destructive") : "outline"}
+            onClick={() => setPicked("fact")}
+          >
+            Reality
+          </Button>
+        </div>
+
+        {picked && (
+          <p className="rounded-xl bg-muted/50 p-3 text-xs text-foreground/90 leading-relaxed">
+            {explanation}
+          </p>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
 /* 1. CHILDREN (5-10): Premium Storybook Body-Safety & Respect Experience     */
 /* -------------------------------------------------------------------------- */
+const SAFE_HELPERS = [
+  { label: "Parent", tip: "You can always tell Mom or Dad if anything feels scary." },
+  { label: "Grandparent", tip: "Grandparents love keeping you safe and listening." },
+  { label: "Teacher", tip: "Teachers at school are safe grown-ups who help." },
+  { label: "Aunt / Uncle", tip: "Trusted family members help when you speak up." },
+  { label: "Safe Adult", tip: "Keep telling safe adults until someone listens!" },
+];
+
 export function ChildOverview() {
   const { profile } = useSafeSteps();
   const [lessonOpen, setLessonOpen] = useState(false);
   const [tutorOpen, setTutorOpen] = useState(false);
+  const [selectedHelper, setSelectedHelper] = useState<number>(0);
 
   const activeStory =
     profile.lessons.find((l) => l.status === "current") ?? profile.lessons[0];
+  const overallPct = Math.round(
+    profile.lessons.reduce((sum, l) => sum + l.progressPercent, 0) /
+      Math.max(1, profile.lessons.length)
+  );
 
   return (
     <div className="space-y-6">
@@ -102,18 +183,56 @@ export function ChildOverview() {
             </div>
           </div>
 
-          <div className="shrink-0">
+          <div className="flex items-center gap-4 shrink-0">
+            <ProgressRing value={overallPct} label="Stories" />
             <MascotIllustration ageGroup="child" />
           </div>
         </div>
       </motion.div>
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
-        <div className="lg:col-span-7">
+        <div className="lg:col-span-7 space-y-6">
           <LearningPathPreview compact />
         </div>
 
         <div className="lg:col-span-5 space-y-5">
+          {/* Interactive 5-Finger Safe Helpers Game */}
+          <Card className="rounded-3xl border-2 border-amber-200/80 dark:border-amber-500/30 shadow-soft">
+            <CardContent className="p-5 space-y-3">
+              <div className="flex items-center justify-between">
+                <h3 className="font-display text-base font-bold flex items-center gap-2">
+                  <Hand className="h-4 w-4 text-amber-500" />
+                  My 5 Safe Helpers
+                </h3>
+                <span className="text-[11px] text-muted-foreground">Tap each finger</span>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {SAFE_HELPERS.map((helper, idx) => (
+                  <button
+                    key={helper.label}
+                    type="button"
+                    onClick={() => {
+                      setSelectedHelper(idx);
+                      speakText(`${helper.label}. ${helper.tip}`);
+                    }}
+                    className={`rounded-2xl px-3 py-1.5 text-xs font-bold transition-all ${
+                      selectedHelper === idx
+                        ? "bg-primary text-primary-foreground shadow-sm scale-105"
+                        : "bg-muted text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {idx + 1}. {helper.label}
+                  </button>
+                ))}
+              </div>
+
+              <p className="rounded-2xl bg-amber-50/70 dark:bg-amber-500/10 p-3 text-xs text-foreground">
+                {SAFE_HELPERS[selectedHelper]?.tip}
+              </p>
+            </CardContent>
+          </Card>
+
           {/* Lumi Voice & Story Helper */}
           <Card className="rounded-3xl border-2 border-teal-200/80 dark:border-teal-500/30 shadow-card">
             <CardContent className="p-5 flex items-center gap-4">
@@ -124,7 +243,7 @@ export function ChildOverview() {
                 </p>
                 <h3 className="font-display text-lg font-bold">Ask {profile.mascotName}</h3>
                 <p className="text-xs text-muted-foreground">
-                  Simple answers about body autonomy, safe secrets &amp; trusted helpers.
+                  Simple answers about body autonomy &amp; safe secrets.
                 </p>
                 <Button
                   size="sm"
@@ -168,17 +287,6 @@ export function ChildOverview() {
               </div>
             </CardContent>
           </Card>
-
-          <Card className="rounded-3xl bg-teal-50/70 dark:bg-teal-950/20 border-teal-200/80">
-            <CardContent className="p-4 flex items-center justify-between gap-3">
-              <p className="text-xs font-medium text-teal-900 dark:text-teal-200">
-                Always tell a safe parent or teacher if you feel worried.
-              </p>
-              <Button size="sm" variant="secondary" className="rounded-xl" asChild>
-                <Link href="/help-support">Safe Help</Link>
-              </Button>
-            </CardContent>
-          </Card>
         </div>
       </div>
 
@@ -213,12 +321,15 @@ export function TeenOverview() {
   const currentLesson =
     profile.lessons.find((l) => l.status === "current") ??
     profile.lessons[profile.lessons.length - 1];
-  const completed = profile.lessons.filter((l) => l.status === "completed").length;
+  const overallPct = Math.round(
+    profile.lessons.reduce((sum, l) => sum + l.progressPercent, 0) /
+      Math.max(1, profile.lessons.length)
+  );
   const topPost = profile.communityPosts.find((p) => p.moderationStatus === "approved");
 
   return (
     <div className="space-y-6">
-      {/* Sleek Premium Hero */}
+      {/* Sleek Premium Hero with Mastery Ring */}
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
@@ -246,40 +357,34 @@ export function TeenOverview() {
               Your journey toward knowledge and safety starts here.
             </h2>
 
-            <div className="flex flex-wrap items-center gap-4 pt-0.5">
-              <div className="flex-1 min-w-[200px] max-w-xs space-y-1">
-                <div className="flex justify-between text-[11px] text-white/80">
-                  <span>Daily Goal</span>
-                  <span>
-                    {profile.dailyCompletedMinutes}/{profile.dailyGoalMinutes} min
-                  </span>
-                </div>
-                <Progress
-                  value={Math.round(
-                    (profile.dailyCompletedMinutes / profile.dailyGoalMinutes) * 100
-                  )}
-                  className="h-2 bg-white/20"
-                  indicatorClassName="bg-amber-400"
-                />
+            <div className="max-w-xs space-y-1">
+              <div className="flex justify-between text-[11px] text-white/80">
+                <span>Daily Goal</span>
+                <span>
+                  {profile.dailyCompletedMinutes}/{profile.dailyGoalMinutes} min
+                </span>
               </div>
-
-              <span className="inline-flex items-center gap-1.5 text-xs text-white/85">
-                <BookCheck className="h-4 w-4 text-teal-300" />
-                {completed} of {profile.lessons.length} modules completed
-              </span>
+              <Progress
+                value={Math.round(
+                  (profile.dailyCompletedMinutes / profile.dailyGoalMinutes) * 100
+                )}
+                className="h-2 bg-white/20"
+                indicatorClassName="bg-amber-400"
+              />
             </div>
           </div>
 
-          <div className="hidden sm:block shrink-0">
-            <MascotIllustration ageGroup="teen" />
+          <div className="flex items-center gap-4 shrink-0">
+            <ProgressRing value={overallPct} label="Mastery" />
+            <div className="hidden sm:block">
+              <MascotIllustration ageGroup="teen" />
+            </div>
           </div>
         </div>
       </motion.div>
 
-      {/* Clean 2-Column Workspace */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-6">
-          {/* Active Mission Card */}
           <Card className="border-primary/20 shadow-card overflow-hidden">
             <div className="h-1 bg-gradient-to-r from-primary via-violet-500 to-secondary" />
             <CardContent className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
@@ -340,6 +445,13 @@ export function TeenOverview() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Interactive GBV Myth vs Reality Card */}
+          <MythVsRealityCard
+            statement="If someone stays silent or doesn't fight back, it counts as consent."
+            isFact={false}
+            explanation="Myth! Consent must be freely and clearly given. Silence, fear, or hesitation is never consent—and anyone can change their mind anytime."
+          />
 
           {/* Unified Engagement Card */}
           <Card className="shadow-soft">
@@ -438,7 +550,6 @@ export function TeenOverview() {
             </CardContent>
           </Card>
 
-          {/* Discreet Support Bar */}
           <Card className="bg-teal-50/50 dark:bg-teal-950/15 border-teal-200/80">
             <CardContent className="p-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-xs font-medium">
@@ -503,23 +614,27 @@ export function AdultOverview() {
               Your journey toward knowledge and safety starts here.
             </h2>
             <p className="text-sm text-slate-300">
-              {completed} of {profile.lessons.length} modules completed • {overallPct}% mastery •{" "}
-              {profile.streakDays}-day consistency
+              {completed} of {profile.lessons.length} modules completed • {profile.streakDays}-day
+              consistency
             </p>
           </div>
-          <Button variant="secondary" size="lg" asChild className="shrink-0 rounded-xl">
-            <Link href="/rights-laws">
-              <Scale className="h-4 w-4" />
-              Ethiopian Rights &amp; Laws
-            </Link>
-          </Button>
+
+          <div className="flex items-center gap-4 shrink-0">
+            <ProgressRing value={overallPct} label="Mastery" />
+            <Button variant="secondary" size="lg" asChild className="rounded-xl">
+              <Link href="/rights-laws">
+                <Scale className="h-4 w-4" />
+                Rights &amp; Laws
+              </Link>
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Compact GBV Recognition Pillars Strip */}
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         {[
-          { title: "Physical & Sexual", desc: "Protected under Criminal Code Art. 564" },
+          { title: "Physical & Sexual", desc: "Criminal Code Art. 564 protections" },
           { title: "Psychological", desc: "Intimidation, isolation & verbal harm" },
           { title: "Economic Control", desc: "Withholding income or blocking work" },
           { title: "Harmful Practices", desc: "Early marriage & FGM prohibited by law" },
@@ -534,33 +649,35 @@ export function AdultOverview() {
         ))}
       </div>
 
-      {/* Structured 2-Column Workspace */}
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-6">
           <Card className="rounded-xl shadow-card overflow-hidden">
             <div className="h-1 bg-gradient-to-r from-indigo-700 to-teal-600" />
-            <CardContent className="p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <Badge variant="outline">{currentLesson.moduleTag}</Badge>
-                <span className="text-xs text-muted-foreground">
-                  {currentLesson.durationMinutes} min • {currentLesson.progressPercent}% complete
-                </span>
-              </div>
-              <div>
-                <h3 className="font-display text-xl font-bold">{currentLesson.title}</h3>
-                <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                  {currentLesson.shortDescription}
-                </p>
-              </div>
-              <Progress value={currentLesson.progressPercent} className="h-2" />
-              <div className="flex items-center gap-2.5">
-                <Button onClick={() => setLessonOpen(true)} className="rounded-xl">
-                  Continue Module
-                  <ArrowRight className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" asChild className="rounded-xl">
-                  <Link href="/learning-path">Full Curriculum</Link>
-                </Button>
+            <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+              <LessonIllustration type={currentLesson.illustrationType} />
+              <div className="flex-1 space-y-3">
+                <div className="flex items-center justify-between">
+                  <Badge variant="outline">{currentLesson.moduleTag}</Badge>
+                  <span className="text-xs text-muted-foreground">
+                    {currentLesson.durationMinutes} min • {currentLesson.progressPercent}%
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-display text-xl font-bold">{currentLesson.title}</h3>
+                  <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                    {currentLesson.shortDescription}
+                  </p>
+                </div>
+                <Progress value={currentLesson.progressPercent} className="h-2" />
+                <div className="flex items-center gap-2.5">
+                  <Button onClick={() => setLessonOpen(true)} className="rounded-xl">
+                    Continue Module
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                  <Button variant="outline" asChild className="rounded-xl">
+                    <Link href="/learning-path">Full Curriculum</Link>
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -568,7 +685,14 @@ export function AdultOverview() {
           <LearningPathPreview compact />
         </div>
 
-        <div className="lg:col-span-5 space-y-4">
+        <div className="lg:col-span-5 space-y-5">
+          <MythVsRealityCard
+            mature
+            statement="Withholding a partner's wages or forbidding employment is a recognized form of gender-based violence."
+            isFact
+            explanation="Reality: Economic abuse restricts financial autonomy and traps individuals in unsafe situations—making economic empowerment essential to GBV prevention."
+          />
+
           <Card className="rounded-xl shadow-soft">
             <CardContent className="p-5 space-y-3">
               <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
