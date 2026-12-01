@@ -1,98 +1,126 @@
 "use client";
 
 import React, { useState } from "react";
-import { LifeBuoy, ShieldAlert, EyeOff, Eye, CheckCircle2, Lock } from "lucide-react";
+import { EyeOff, Eye, CheckCircle2, Lock, Send } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
+import { VoluntarySupportRequest } from "@/types/dashboard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 export default function HelpSupportPage() {
-  const { profile } = useSafeSteps();
+  const { profile, submitVoluntarySupportRequest } = useSafeSteps();
   const [hidden, setHidden] = useState(false);
+  const [topic, setTopic] = useState("Trusted support directory question");
+  const [channel, setChannel] =
+    useState<VoluntarySupportRequest["preferredChannel"]>("Discreet In-App Guide");
+  const [note, setNote] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  const handleRequest = (e: React.FormEvent) => {
+    e.preventDefault();
+    submitVoluntarySupportRequest(topic, channel, note);
+    setNote("");
+    setSaved(true);
+  };
 
   return (
-    <div className="space-y-6 pb-8 max-w-4xl">
+    <div className="max-w-3xl space-y-6 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight">
-            Help &amp; Verified Support
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Safe, discreet access to support guidance and verified directory standards.
+          <h2 className="font-display text-2xl font-bold tracking-tight">Help &amp; Support</h2>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Learner-controlled guidance. No automatic alerts are ever triggered.
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => setHidden((p) => !p)}>
-          {hidden ? (
-            <>
-              <Eye className="h-4 w-4" /> Show Support Details
-            </>
-          ) : (
-            <>
-              <EyeOff className="h-4 w-4" /> Discreet Hide
-            </>
-          )}
+          {hidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
+          {hidden ? "Show" : "Hide"}
         </Button>
       </div>
 
       {hidden ? (
         <Card>
-          <CardContent className="p-8 text-center space-y-3">
-            <Lock className="h-8 w-8 mx-auto text-muted-foreground" />
-            <p className="font-display font-semibold">Discreet Mode Active</p>
-            <p className="text-sm text-muted-foreground max-w-md mx-auto">
-              Support guidance is temporarily hidden from view. Click &ldquo;Show Support
-              Details&rdquo; when you are in a private setting.
-            </p>
+          <CardContent className="p-8 text-center space-y-2">
+            <Lock className="h-7 w-7 mx-auto text-muted-foreground" />
+            <p className="font-semibold">Support details hidden for privacy.</p>
           </CardContent>
         </Card>
       ) : (
-        <>
-          <div className="rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 p-4 text-xs sm:text-sm text-amber-950 dark:text-amber-200 flex items-start gap-3">
-            <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold">Important Verification Standard</p>
-              <p className="mt-1">
-                Safe Steps never displays fabricated organizations or unverified emergency phone
-                numbers as real. Before live deployment, administrators must connect officially
-                confirmed Ethiopian regional hotlines, public hospital One-Stop Centers, and
-                registered legal-aid services.
-              </p>
-            </div>
-          </div>
+        <div className="space-y-4">
+          {profile.supportResources.map((res) => (
+            <Card key={res.id}>
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="text-base">{res.name}</CardTitle>
+                  <Badge variant={res.isVerificationNotice ? "amber" : "secondary"}>
+                    {res.role}
+                  </Badge>
+                </div>
+                <CardDescription className="pt-1">{res.description}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="rounded-xl bg-muted/40 px-3.5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0" />
+                  <span>{res.contactLabel}</span>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
 
-          <div className="grid gap-4">
-            {profile.supportResources.map((res) => (
-              <Card
-                key={res.id}
-                className={
-                  res.isVerificationNotice
-                    ? "border-amber-200 dark:border-amber-500/30"
-                    : "border-teal-200/80 dark:border-teal-500/30"
-                }
-              >
-                <CardHeader>
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Badge variant={res.isVerificationNotice ? "amber" : "secondary"}>
-                      <LifeBuoy className="h-3 w-3" /> {res.role}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">{res.availability}</span>
-                  </div>
-                  <CardTitle className="pt-2 text-lg">{res.name}</CardTitle>
-                  <CardDescription className="text-sm text-foreground/85 pt-1">
-                    {res.description}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="rounded-xl bg-muted/50 px-4 py-3 text-xs sm:text-sm font-semibold text-foreground flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0" />
-                    <span>{res.contactLabel}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </>
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Voluntary Guidance Request (Demo)</CardTitle>
+              <CardDescription>
+                Save a private checklist note locally—optional and learner-initiated.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <form onSubmit={handleRequest} className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <select
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                    className="h-10 rounded-xl border border-input bg-background px-3 text-xs sm:text-sm"
+                  >
+                    <option>Trusted support directory question</option>
+                    <option>Public hospital One-Stop Center guide</option>
+                    <option>Rights &amp; legal literacy</option>
+                  </select>
+                  <select
+                    value={channel}
+                    onChange={(e) =>
+                      setChannel(e.target.value as VoluntarySupportRequest["preferredChannel"])
+                    }
+                    className="h-10 rounded-xl border border-input bg-background px-3 text-xs sm:text-sm"
+                  >
+                    <option value="Discreet In-App Guide">Discreet In-App Guide</option>
+                    <option value="Community Referral Desk (Demo)">
+                      Community Referral Desk (Demo)
+                    </option>
+                  </select>
+                </div>
+
+                <div className="flex gap-2">
+                  <Input
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                    placeholder="Optional note..."
+                  />
+                  <Button type="submit" size="sm">
+                    <Send className="h-3.5 w-3.5" /> Save
+                  </Button>
+                </div>
+                {saved && (
+                  <p className="text-xs text-teal-700 dark:text-teal-300">
+                    Saved locally to your voluntary request list.
+                  </p>
+                )}
+              </form>
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   );

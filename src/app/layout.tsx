@@ -1,20 +1,7 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Outfit } from "next/font/google";
 import "./globals.css";
 import { SafeStepsProvider } from "@/hooks/useSafeStepsStore";
 import { DashboardShell } from "@/components/layout/DashboardShell";
-
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-plus-jakarta",
-  weight: ["400", "500", "600", "700"],
-});
-
-const outfit = Outfit({
-  subsets: ["latin"],
-  variable: "--font-outfit",
-  weight: ["500", "600", "700"],
-});
 
 export const metadata: Metadata = {
   title: "Safe Steps — Learn. Prevent. Connect.",
@@ -29,7 +16,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${plusJakarta.variable} ${outfit.variable} font-sans`}>
+      <body className="font-sans">
         <SafeStepsProvider>
           <DashboardShell>{children}</DashboardShell>
         </SafeStepsProvider>

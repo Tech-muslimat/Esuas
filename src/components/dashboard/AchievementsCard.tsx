@@ -4,7 +4,7 @@ import React from "react";
 import { Award, BookOpen, Flame, Lock, Shield, Sparkles, Users } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { BadgeItem } from "@/types/dashboard";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -31,54 +31,35 @@ export function AchievementsCard() {
 
   return (
     <Card>
-      <CardHeader className="pb-3">
+      <CardHeader className="pb-2.5">
         <div className="flex items-center justify-between gap-2">
           <CardTitle className="text-base">Achievements</CardTitle>
           <Badge variant="amber">
-            {earnedCount} / {profile.badges.length} Earned
+            {earnedCount} / {profile.badges.length}
           </Badge>
         </div>
-        <CardDescription>
-          Milestones earned as you complete lessons and streaks
-        </CardDescription>
       </CardHeader>
 
-      <CardContent className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+      <CardContent className="flex flex-wrap gap-2">
         {profile.badges.map((badge) => {
           const Icon = getBadgeIcon(badge.iconName);
           return (
             <div
               key={badge.id}
+              title={badge.description}
               className={cn(
-                "flex items-center gap-3 rounded-xl border p-3 transition-colors",
+                "inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium",
                 badge.earned
-                  ? "border-amber-200/90 bg-amber-50/60 dark:border-amber-500/25 dark:bg-amber-500/10"
-                  : "border-border/70 bg-muted/30 opacity-80"
+                  ? "border-amber-200 bg-amber-50/70 text-foreground dark:border-amber-500/30 dark:bg-amber-500/15"
+                  : "border-border/70 bg-muted/30 text-muted-foreground"
               )}
             >
-              <div
-                className={cn(
-                  "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
-                  badge.earned
-                    ? "bg-amber-400 text-slate-950 shadow-sm"
-                    : "bg-muted text-muted-foreground"
-                )}
-              >
-                {badge.earned ? <Icon className="h-5 w-5" /> : <Lock className="h-4 w-4" />}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-xs sm:text-sm font-semibold text-foreground">
-                    {badge.title}
-                  </p>
-                  <span className="text-[10px] font-semibold text-amber-700 dark:text-amber-300 shrink-0">
-                    +{badge.xpBonus} XP
-                  </span>
-                </div>
-                <p className="text-[11px] text-muted-foreground line-clamp-1">
-                  {badge.description}
-                </p>
-              </div>
+              {badge.earned ? (
+                <Icon className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+              ) : (
+                <Lock className="h-3.5 w-3.5 shrink-0" />
+              )}
+              <span>{badge.title}</span>
             </div>
           );
         })}

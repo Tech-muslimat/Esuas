@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { DownloadCloud, Lock, CheckCircle2, Sparkles } from "lucide-react";
+import { Sparkles, ShieldCheck } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { LearningPathPreview } from "@/components/dashboard/LearningPathPreview";
 import { AchievementsCard } from "@/components/dashboard/AchievementsCard";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export default function LearningPathPage() {
@@ -13,76 +13,59 @@ export default function LearningPathPage() {
   const completed = profile.lessons.filter((l) => l.status === "completed").length;
 
   return (
-    <div className="space-y-6 pb-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="max-w-5xl space-y-6 pb-8">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight">
-            Interactive Learning Path
-          </h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            Progress step-by-step. Complete each lesson&apos;s verification quiz to unlock the
-            next module.
+          <h2 className="font-display text-2xl font-bold tracking-tight">Learning Path</h2>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Complete each lesson, activity, and quiz to unlock the next step.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="secondary">
-            <DownloadCloud className="h-3.5 w-3.5" />
-            {isOnline ? "Offline Pack Synced" : "Running from Offline Pack"}
-          </Badge>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline">{isOnline ? "Offline Synced" : "Offline Active"}</Badge>
           <Badge variant="amber">
             <Sparkles className="h-3.5 w-3.5" />
-            {completed} / {profile.lessons.length} Completed
+            {completed}/{profile.lessons.length} Done
           </Badge>
         </div>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300">
-              <CheckCircle2 className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Unlocked Modules</p>
-              <p className="font-display text-lg font-bold">
-                {profile.lessons.filter((l) => l.status !== "locked").length} of{" "}
-                {profile.lessons.length}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Path XP Available</p>
-              <p className="font-display text-lg font-bold">
-                {profile.lessons.reduce((sum, l) => sum + l.xpReward, 0)} XP
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
-              <Lock className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">Quiz Requirement</p>
-              <p className="font-display text-lg font-bold">100% Pass to Unlock</p>
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-8">
           <LearningPathPreview />
         </div>
-        <div className="lg:col-span-4">
+
+        <div className="lg:col-span-4 space-y-6">
           <AchievementsCard />
+
+          {profile.ageGroup !== "child" && (
+            <Card>
+              <CardHeader className="pb-2.5">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-teal-600" />
+                  Private Reflections
+                </CardTitle>
+                <CardDescription>Saved only on your profile</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-2">
+                {profile.privateReflections.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    Your lesson reflections will appear here privately.
+                  </p>
+                ) : (
+                  profile.privateReflections.map((ref) => (
+                    <div
+                      key={ref.id}
+                      className="rounded-xl bg-muted/40 p-3 text-xs space-y-1"
+                    >
+                      <p className="font-semibold">{ref.lessonTitle}</p>
+                      <p className="text-muted-foreground">{ref.text}</p>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       </div>
     </div>

@@ -9,21 +9,45 @@ import React, {
   useState,
 } from "react";
 import { AGE_PROFILES, getInitialProfileForAge } from "@/data";
+import { ragEngine } from "@/lib/rag/retriever";
 import {
+  buildInitialTutorGreeting,
+  containsPotentialIdentifyingInfo,
+  DEFAULT_ACCESSIBILITY,
+  DEFAULT_PARENT_EDUCATOR,
+  getAnonymousHandle,
+  INITIAL_MODERATOR_LOGS,
+} from "@/stores/safesteps-helpers";
+import {
+  AccessibilitySettings,
   AgeGroup,
   AgeGroupProfile,
+  CommunityCategory,
   DailySmsMessage,
   LessonItem,
+  ModeratorLogEntry,
+  ParentEducatorSettings,
   TutorMessage,
+  VoluntarySupportRequest,
 } from "@/types/dashboard";
 
-const STORAGE_KEY_PREFIX = "safesteps_isolated_profile_v1_";
+const STORAGE_KEY_PREFIX = "safesteps_isolated_profile_v2_";
 const ACTIVE_AGE_KEY = "safesteps_active_age_group_v1";
 const THEME_KEY = "safesteps_theme_v1";
+const ACCESSIBILITY_KEY = "safesteps_accessibility_v1";
+const PARENT_KEY = "safesteps_parent_educator_v1";
+const TUTOR_KEY_PREFIX = "safesteps_isolated_tutor_v2_";
 
 interface SafeStepsContextValue {
   ageGroup: AgeGroup;
   profile: AgeGroupProfile;
+  allCommunityPostsForModerator: {
+    ageGroup: AgeGroup;
+    post: AgeGroupProfile["communityPosts"][number];
+  }[];
+  moderatorLogs: ModeratorLogEntry[];
+  accessibility: AccessibilitySettings;
+  parentEducator: ParentEducatorSettings;
   isDark: boolean;
   isOnline: boolean;
   sidebarCollapsed: boolean;
@@ -37,17 +61,34 @@ interface SafeStepsContextValue {
   toggleSidebarCollapsed: () => void;
   setMobileMenuOpen: (open: boolean) => void;
   setSearchQuery: (q: string) => void;
+  updateAccessibility: (updates: Partial<AccessibilitySettings>) => void;
+  updateParentEducator: (updates: Partial<ParentEducatorSettings>) => void;
   completeLessonQuiz: (lessonId: string) => { unlockedNextId: string | null; xpGained: number };
   updateLessonProgress: (lessonId: string, percent: number) => void;
+  savePrivateReflection: (lessonId: string, lessonTitle: string, text: string) => void;
   togglePostReaction: (postId: string) => void;
-  addCommunityPost: (category: string, content: string) => void;
-  addCommunityComment: (postId: string, text: string) => void;
-  reportCommunityPost: (postId: string) => void;
+  addCommunityPost: (
+    category: CommunityCategory,
+    content: string
+  ) => { ok: boolean; error?: string };
+  addCommunityComment: (postId: string, text: string) => { ok: boolean; error?: string };
+  reportCommunityPost: (postId: string, reason?: string) => void;
+  moderateCommunityPost: (
+    targetAgeGroup: AgeGroup,
+    postId: string,
+    decision: "approved" | "removed",
+    note: string
+  ) => void;
   updateSmsPreferences: (updates: Partial<DailySmsMessage>) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   toggleEventRsvp: (eventId: string) => void;
-  sendTutorMessage: (text: string) => void;
+  submitVoluntarySupportRequest: (
+    topic: string,
+    preferredChannel: VoluntarySupportRequest["preferredChannel"],
+    note: string
+  ) => void;
+  sendTutorMessage: (text: string, lessonContextTitle?: string) => void;
   resetTutorChat: () => void;
   logout: () => void;
   signInAsAgeGroup: (group: AgeGroup) => void;
@@ -60,89 +101,24 @@ function getStorageKey(group: AgeGroup): string {
   return `${STORAGE_KEY_PREFIX}${group}`;
 }
 
-function buildInitialTutorGreeting(profile: AgeGroupProfile, isOnline: boolean): TutorMessage {
-  const mode: TutorMessage["sourceMode"] = isOnline ? "Online Demo" : "Offline RAG Demo";
-  if (profile.ageGroup === "child") {
-    return {
-      id: "tutor-welcome-child",
-      sender: "tutor",
-      text: `Hi ${profile.learnerFirstName}! I'm ${profile.mascotName}, your friendly safety guide. Ask me anything about safe helpers, kind friends, or body rules! (Demo response — not a live clinical or emergency service.)`,
-      timestamp: "Just now",
-      sourceMode: mode,
-    };
-  }
-  if (profile.ageGroup === "adult") {
-    return {
-      id: "tutor-welcome-adult",
-      sender: "tutor",
-      text: `Hello ${profile.learnerFirstName}. I'm ${profile.mascotName}, your Safe Steps learning companion. Ask about Ethiopian legal protections, GBV prevention frameworks, or survivor-centered support pathways. (Demo preview powered by simulated local knowledge cards.)`,
-      timestamp: "Just now",
-      sourceMode: mode,
-    };
-  }
-  return {
-    id: "tutor-welcome-teen",
-    sender: "tutor",
-    text: `Hey ${profile.learnerFirstName}! I'm ${profile.mascotName}, your Safe Steps companion. Ask me about consent, cyber safety, peer pressure, or supporting a friend—even offline. (Demo preview — responses are simulated locally.)`,
-    timestamp: "Just now",
-    sourceMode: mode,
-  };
-}
-
-function generateAgeAdaptedDemoReply(
-  ageGroup: AgeGroup,
-  prompt: string,
-  isOnline: boolean
-): string {
-  const lower = prompt.toLowerCase();
-  const prefix = isOnline
-    ? "[Demo AI Preview]"
-    : "[Demo Offline RAG Preview — Local Knowledge Pack]";
-
-  if (ageGroup === "child") {
-    if (lower.includes("secret") || lower.includes("surprise")) {
-      return `${prefix} A happy surprise makes people smile soon, like a birthday gift! An unsafe secret makes you feel worried or told "never tell your parents." Always tell a safe grown-up if someone asks you to keep an unsafe secret.`;
-    }
-    if (lower.includes("helper") || lower.includes("scared") || lower.includes("lost")) {
-      return `${prefix} Your safe helpers are grown-ups who care for you—like your parents, grandparents, aunties, or school teacher. If the first helper is busy, keep telling another helper until someone listens!`;
-    }
-    return `${prefix} Great question! Remember: you are the boss of your body, kind words keep play safe, and you can always talk to a safe grown-up whenever something feels confusing.`;
-  }
-
-  if (ageGroup === "adult") {
-    if (lower.includes("35") || lower.includes("constitution") || lower.includes("law")) {
-      return `${prefix} Article 35 of the FDRE Constitution affirms equal rights for women in marriage, property, inheritance, and employment, and obligates the state to eliminate harmful laws and customs. Under the Revised Family Code, 18 is the minimum legal age for marriage. (Educational overview, not formal legal advice.)`;
-    }
-    if (lower.includes("disclos") || lower.includes("survivor") || lower.includes("support")) {
-      return `${prefix} A survivor-centered first response focuses on listening without blame, safeguarding confidentiality, respecting the survivor's autonomy, and offering verified local medical or One-Stop Center referral options.`;
-    }
-    if (lower.includes("economic") || lower.includes("emotion")) {
-      return `${prefix} Economic abuse (controlling income, blocking employment, or withholding essentials) and psychological coercion are recognized forms of GBV that can trap individuals even without physical violence.`;
-    }
-    return `${prefix} Thank you for raising that topic. Effective community prevention combines clear legal literacy, challenging harmful norms, and ensuring confidential, verified support pathways exist locally.`;
-  }
-
-  // Teenager (11-17)
-  if (lower.includes("password") || lower.includes("cyber") || lower.includes("online") || lower.includes("photo")) {
-    return `${prefix} Healthy friendships and relationships never demand your passwords, location tracking, or private photos. If someone pressures you online, stop replying, save screenshots safely, block them, and tell a trusted adult or school counselor.`;
-  }
-  if (lower.includes("consent") || lower.includes("boundary")) {
-    return `${prefix} Consent means an enthusiastic, pressure-free 'yes'—and anyone can change their mind at any moment. Silence, fear, or feeling pressured is never consent.`;
-  }
-  if (lower.includes("friend") || lower.includes("harass") || lower.includes("peer")) {
-    return `${prefix} Supporting a classmate starts with checking in privately ('Are you okay? How can I help?') and using safe bystander steps: distract, bring in a trusted teacher, or walk with them away from the situation.`;
-  }
-  return `${prefix} Good question! Building strong personal and digital boundaries takes practice. Whether offline or online, you always have the right to say 'no' and connect with a trusted adult if something crosses the line.`;
+function getTutorStorageKey(group: AgeGroup): string {
+  return `${TUTOR_KEY_PREFIX}${group}`;
 }
 
 export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
-  // Default to teenager profile ("Alex") as requested
   const [ageGroup, setAgeGroupState] = useState<AgeGroup>("teen");
   const [profilesByAge, setProfilesByAge] = useState<Record<AgeGroup, AgeGroupProfile>>(() => ({
     child: getInitialProfileForAge("child"),
     teen: getInitialProfileForAge("teen"),
     adult: getInitialProfileForAge("adult"),
   }));
+  const [accessibility, setAccessibility] =
+    useState<AccessibilitySettings>(DEFAULT_ACCESSIBILITY);
+  const [parentEducator, setParentEducator] =
+    useState<ParentEducatorSettings>(DEFAULT_PARENT_EDUCATOR);
+  const [moderatorLogs, setModeratorLogs] =
+    useState<ModeratorLogEntry[]>(INITIAL_MODERATOR_LOGS);
+
   const [isDark, setIsDark] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -150,14 +126,12 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoggedOut, setIsLoggedOut] = useState(false);
 
-  // Isolated tutor history per age group so switching never leaks another group's conversation
   const [tutorByAge, setTutorByAge] = useState<Record<AgeGroup, TutorMessage[]>>(() => ({
     child: [buildInitialTutorGreeting(AGE_PROFILES.child, true)],
     teen: [buildInitialTutorGreeting(AGE_PROFILES.teen, true)],
     adult: [buildInitialTutorGreeting(AGE_PROFILES.adult, true)],
   }));
 
-  // Hydrate persisted isolated state on mount
   useEffect(() => {
     try {
       const savedTheme = localStorage.getItem(THEME_KEY);
@@ -171,6 +145,16 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
         setAgeGroupState(savedAge);
       }
 
+      const savedA11y = localStorage.getItem(ACCESSIBILITY_KEY);
+      if (savedA11y) {
+        setAccessibility({ ...DEFAULT_ACCESSIBILITY, ...JSON.parse(savedA11y) });
+      }
+
+      const savedParent = localStorage.getItem(PARENT_KEY);
+      if (savedParent) {
+        setParentEducator({ ...DEFAULT_PARENT_EDUCATOR, ...JSON.parse(savedParent) });
+      }
+
       (["child", "teen", "adult"] as AgeGroup[]).forEach((group) => {
         const raw = localStorage.getItem(getStorageKey(group));
         if (raw) {
@@ -179,11 +163,27 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
             setProfilesByAge((prev) => ({ ...prev, [group]: parsed }));
           }
         }
+        const rawTutor = localStorage.getItem(getTutorStorageKey(group));
+        if (rawTutor) {
+          const parsedTutor = JSON.parse(rawTutor) as TutorMessage[];
+          if (Array.isArray(parsedTutor) && parsedTutor.length > 0) {
+            setTutorByAge((prev) => ({ ...prev, [group]: parsedTutor }));
+          }
+        }
       });
     } catch {
-      // Fallback safely to defaults if storage unavailable
+      // Safe fallback to defaults
     }
   }, []);
+
+  // Apply font scaling and high-contrast classes cleanly on <html>
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove("a11y-font-large", "a11y-font-xl", "a11y-high-contrast");
+    if (accessibility.fontSize === "large") root.classList.add("a11y-font-large");
+    if (accessibility.fontSize === "xl") root.classList.add("a11y-font-xl");
+    if (accessibility.highContrast) root.classList.add("a11y-high-contrast");
+  }, [accessibility.fontSize, accessibility.highContrast]);
 
   const persistProfile = useCallback((group: AgeGroup, nextProfile: AgeGroupProfile) => {
     try {
@@ -193,15 +193,22 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const updateActiveProfile = useCallback(
-    (updater: (prev: AgeGroupProfile) => AgeGroupProfile) => {
+  const updateProfileForGroup = useCallback(
+    (group: AgeGroup, updater: (prev: AgeGroupProfile) => AgeGroupProfile) => {
       setProfilesByAge((prevMap) => {
-        const updated = updater(prevMap[ageGroup]);
-        persistProfile(ageGroup, updated);
-        return { ...prevMap, [ageGroup]: updated };
+        const updated = updater(prevMap[group]);
+        persistProfile(group, updated);
+        return { ...prevMap, [group]: updated };
       });
     },
-    [ageGroup, persistProfile]
+    [persistProfile]
+  );
+
+  const updateActiveProfile = useCallback(
+    (updater: (prev: AgeGroupProfile) => AgeGroupProfile) => {
+      updateProfileForGroup(ageGroup, updater);
+    },
+    [ageGroup, updateProfileForGroup]
   );
 
   const setAgeGroup = useCallback((next: AgeGroup) => {
@@ -238,6 +245,36 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     setSidebarCollapsed((prev) => !prev);
   }, []);
 
+  const updateAccessibility = useCallback((updates: Partial<AccessibilitySettings>) => {
+    setAccessibility((prev) => {
+      const next = { ...prev, ...updates };
+      try {
+        localStorage.setItem(ACCESSIBILITY_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  }, []);
+
+  const updateParentEducator = useCallback((updates: Partial<ParentEducatorSettings>) => {
+    setParentEducator((prev) => {
+      const next = {
+        ...prev,
+        ...updates,
+        allowedModules: updates.allowedModules
+          ? { ...prev.allowedModules, ...updates.allowedModules }
+          : prev.allowedModules,
+      };
+      try {
+        localStorage.setItem(PARENT_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore
+      }
+      return next;
+    });
+  }, []);
+
   const completeLessonQuiz = useCallback(
     (lessonId: string) => {
       let unlockedNextId: string | null = null;
@@ -258,7 +295,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
           }
           if (idx === targetIndex + 1 && lesson.status === "locked") {
             unlockedNextId = lesson.id;
-            return { ...lesson, status: "current", progressPercent: Math.max(lesson.progressPercent, 10) };
+            return {
+              ...lesson,
+              status: "current",
+              progressPercent: Math.max(lesson.progressPercent, 10),
+            };
           }
           return lesson;
         });
@@ -269,7 +310,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
           newXp >= current.xpToNextLevel ? current.xpToNextLevel + 400 : current.xpToNextLevel;
 
         const updatedBadges = current.badges.map((b) => {
-          if (b.id.endsWith("-3") && !b.earned && updatedLessons.filter((l) => l.status === "completed").length >= 2) {
+          if (
+            b.id.endsWith("-3") &&
+            !b.earned &&
+            updatedLessons.filter((l) => l.status === "completed").length >= 2
+          ) {
             return { ...b, earned: true, earnedDate: "Today" };
           }
           return b;
@@ -311,6 +356,27 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     [updateActiveProfile]
   );
 
+  const savePrivateReflection = useCallback(
+    (lessonId: string, lessonTitle: string, text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed) return;
+      updateActiveProfile((prev) => ({
+        ...prev,
+        privateReflections: [
+          {
+            id: `ref-${Date.now()}`,
+            lessonId,
+            lessonTitle,
+            text: trimmed,
+            savedAt: "Today (Private)",
+          },
+          ...prev.privateReflections,
+        ],
+      }));
+    },
+    [updateActiveProfile]
+  );
+
   const togglePostReaction = useCallback(
     (postId: string) => {
       updateActiveProfile((prev) => ({
@@ -330,17 +396,22 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const addCommunityPost = useCallback(
-    (category: string, content: string) => {
+    (category: CommunityCategory, content: string): { ok: boolean; error?: string } => {
       const trimmed = content.trim();
-      if (!trimmed) return;
-      const anonSuffix = Math.floor(10 + Math.random() * 89);
-      const handle =
-        ageGroup === "child"
-          ? `KindStar${anonSuffix}`
-          : ageGroup === "adult"
-          ? `CivicVoice${anonSuffix}`
-          : `BrightLeaf${anonSuffix}`;
+      if (!trimmed) return { ok: false, error: "Please write a message first." };
+      if (ageGroup === "child") {
+        return {
+          ok: false,
+          error: "Children's Kindness Corner is read-only to keep young learners protected.",
+        };
+      }
 
+      const piiIssue = containsPotentialIdentifyingInfo(trimmed);
+      if (piiIssue) {
+        return { ok: false, error: piiIssue };
+      }
+
+      const handle = getAnonymousHandle(ageGroup, "post");
       updateActiveProfile((prev) => ({
         ...prev,
         communityPosts: [
@@ -350,10 +421,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
             avatarColor: ageGroup === "adult" ? "bg-teal-700" : "bg-indigo-600",
             category,
             content: trimmed,
-            reactions: 1,
-            userReacted: true,
+            reactions: 0,
+            userReacted: false,
             commentCount: 0,
-            timestamp: "Just now (Demo)",
+            timestamp: "Pending Review (Demo)",
+            moderationStatus: "pending",
             comments: [],
           },
           ...prev.communityPosts,
@@ -364,22 +436,23 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
             : b
         ),
       }));
+
+      return { ok: true };
     },
     [ageGroup, updateActiveProfile]
   );
 
   const addCommunityComment = useCallback(
-    (postId: string, text: string) => {
+    (postId: string, text: string): { ok: boolean; error?: string } => {
       const trimmed = text.trim();
-      if (!trimmed) return;
-      const anonSuffix = Math.floor(10 + Math.random() * 89);
-      const author =
-        ageGroup === "child"
-          ? `HelperOwl${anonSuffix}`
-          : ageGroup === "adult"
-          ? `CommunityPeer${anonSuffix}`
-          : `KindRiver${anonSuffix}`;
+      if (!trimmed) return { ok: false, error: "Reply cannot be empty." };
+      if (ageGroup === "child") {
+        return { ok: false, error: "Comments are disabled in the protected children's space." };
+      }
+      const piiIssue = containsPotentialIdentifyingInfo(trimmed);
+      if (piiIssue) return { ok: false, error: piiIssue };
 
+      const author = getAnonymousHandle(ageGroup, "comment");
       updateActiveProfile((prev) => ({
         ...prev,
         communityPosts: prev.communityPosts.map((p) =>
@@ -400,28 +473,80 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
             : p
         ),
       }));
+      return { ok: true };
     },
     [ageGroup, updateActiveProfile]
   );
 
   const reportCommunityPost = useCallback(
-    (postId: string) => {
+    (postId: string, reason = "Flagged by community member for safety review") => {
       updateActiveProfile((prev) => ({
         ...prev,
         communityPosts: prev.communityPosts.map((p) =>
-          p.id === postId ? { ...p, reported: true } : p
+          p.id === postId
+            ? { ...p, reported: true, reportReason: reason, moderationStatus: "flagged" }
+            : p
         ),
       }));
     },
     [updateActiveProfile]
   );
 
+  const moderateCommunityPost = useCallback(
+    (
+      targetAgeGroup: AgeGroup,
+      postId: string,
+      decision: "approved" | "removed",
+      note: string
+    ) => {
+      let excerpt = "";
+      updateProfileForGroup(targetAgeGroup, (prev) => ({
+        ...prev,
+        communityPosts: prev.communityPosts.map((p) => {
+          if (p.id !== postId) return p;
+          excerpt = p.content.slice(0, 64) + (p.content.length > 64 ? "..." : "");
+          return {
+            ...p,
+            moderationStatus: decision,
+            reported: decision === "approved" ? false : p.reported,
+          };
+        }),
+      }));
+
+      setModeratorLogs((prev) => [
+        {
+          id: `mod-${Date.now()}`,
+          action: decision === "approved" ? "Approved" : "Removed",
+          postId,
+          postExcerpt: excerpt || postId,
+          note: note.trim() || (decision === "approved" ? "Cleared by moderator" : "Removed for safety"),
+          timestamp: "Just now (Demo)",
+        },
+        ...prev,
+      ]);
+    },
+    [updateProfileForGroup]
+  );
+
   const updateSmsPreferences = useCallback(
     (updates: Partial<DailySmsMessage>) => {
-      updateActiveProfile((prev) => ({
-        ...prev,
-        dailySms: { ...prev.dailySms, ...updates },
-      }));
+      updateActiveProfile((prev) => {
+        const nextSms = { ...prev.dailySms, ...updates };
+        if (updates.subscriptionStatus === "active") {
+          nextSms.enrolled = true;
+          nextSms.deliveryStatus = "Delivered (Simulated)";
+        } else if (updates.subscriptionStatus === "paused") {
+          nextSms.enrolled = false;
+          nextSms.deliveryStatus = "Paused";
+        } else if (updates.subscriptionStatus === "unsubscribed") {
+          nextSms.enrolled = false;
+          nextSms.deliveryStatus = "Unsubscribed";
+        }
+        return {
+          ...prev,
+          dailySms: nextSms,
+        };
+      });
     },
     [updateActiveProfile]
   );
@@ -455,40 +580,89 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     [updateActiveProfile]
   );
 
+  const submitVoluntarySupportRequest = useCallback(
+    (
+      topic: string,
+      preferredChannel: VoluntarySupportRequest["preferredChannel"],
+      note: string
+    ) => {
+      updateActiveProfile((prev) => ({
+        ...prev,
+        voluntarySupportRequests: [
+          {
+            id: `sup-${Date.now()}`,
+            topic,
+            preferredChannel,
+            note: note.trim() || "Learner-initiated discreet guidance request",
+            createdAt: "Just now (Local Demo)",
+          },
+          ...prev.voluntarySupportRequests,
+        ],
+      }));
+    },
+    [updateActiveProfile]
+  );
+
   const sendTutorMessage = useCallback(
-    (text: string) => {
+    (text: string, lessonContextTitle?: string) => {
       const trimmed = text.trim();
       if (!trimmed) return;
-      const mode: TutorMessage["sourceMode"] = isOnline ? "Online Demo" : "Offline RAG Demo";
+
+      const ragResult = ragEngine.generateResponse({
+        query: trimmed,
+        ageGroup,
+        language: accessibility.language,
+        lessonTitle: lessonContextTitle,
+        simpleLanguageMode: accessibility.simpleLanguageMode,
+        isOnline,
+      });
+
       const userMsg: TutorMessage = {
         id: `u-${Date.now()}`,
         sender: "user",
         text: trimmed,
         timestamp: "Just now",
-        sourceMode: mode,
+        sourceMode: ragResult.modeLabel,
+        language: accessibility.language,
+        lessonContextTitle,
       };
+
       const replyMsg: TutorMessage = {
         id: `t-${Date.now() + 1}`,
         sender: "tutor",
-        text: generateAgeAdaptedDemoReply(ageGroup, trimmed, isOnline),
+        text: ragResult.answerText,
         timestamp: "Just now",
-        sourceMode: mode,
+        sourceMode: ragResult.modeLabel,
+        language: accessibility.language,
+        lessonContextTitle,
+        sources: ragResult.sources,
+        unavailableNotice: ragResult.unavailableNotice,
       };
 
-      setTutorByAge((prev) => ({
-        ...prev,
-        [ageGroup]: [...prev[ageGroup], userMsg, replyMsg],
-      }));
+      setTutorByAge((prev) => {
+        const updated = [...prev[ageGroup], userMsg, replyMsg];
+        try {
+          localStorage.setItem(getTutorStorageKey(ageGroup), JSON.stringify(updated));
+        } catch {
+          // Ignore
+        }
+        return { ...prev, [ageGroup]: updated };
+      });
     },
-    [ageGroup, isOnline]
+    [accessibility.language, accessibility.simpleLanguageMode, ageGroup, isOnline]
   );
 
   const resetTutorChat = useCallback(() => {
     const active = profilesByAge[ageGroup];
-    setTutorByAge((prev) => ({
-      ...prev,
-      [ageGroup]: [buildInitialTutorGreeting(active, isOnline)],
-    }));
+    const initial = [buildInitialTutorGreeting(active, isOnline)];
+    setTutorByAge((prev) => {
+      try {
+        localStorage.setItem(getTutorStorageKey(ageGroup), JSON.stringify(initial));
+      } catch {
+        // Ignore
+      }
+      return { ...prev, [ageGroup]: initial };
+    });
   }, [ageGroup, isOnline, profilesByAge]);
 
   const logout = useCallback(() => {
@@ -507,16 +681,37 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     const fresh = getInitialProfileForAge(ageGroup);
     persistProfile(ageGroup, fresh);
     setProfilesByAge((prev) => ({ ...prev, [ageGroup]: fresh }));
+    const initialTutor = [buildInitialTutorGreeting(fresh, isOnline)];
+    try {
+      localStorage.setItem(getTutorStorageKey(ageGroup), JSON.stringify(initialTutor));
+    } catch {
+      // Ignore
+    }
     setTutorByAge((prev) => ({
       ...prev,
-      [ageGroup]: [buildInitialTutorGreeting(fresh, isOnline)],
+      [ageGroup]: initialTutor,
     }));
   }, [ageGroup, isOnline, persistProfile]);
+
+  const allCommunityPostsForModerator = useMemo(
+    () =>
+      (["teen", "adult", "child"] as AgeGroup[]).flatMap((grp) =>
+        profilesByAge[grp].communityPosts.map((post) => ({
+          ageGroup: grp,
+          post,
+        }))
+      ),
+    [profilesByAge]
+  );
 
   const value = useMemo<SafeStepsContextValue>(
     () => ({
       ageGroup,
       profile: profilesByAge[ageGroup],
+      allCommunityPostsForModerator,
+      moderatorLogs,
+      accessibility,
+      parentEducator,
       isDark,
       isOnline,
       sidebarCollapsed,
@@ -530,16 +725,21 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       toggleSidebarCollapsed,
       setMobileMenuOpen,
       setSearchQuery,
+      updateAccessibility,
+      updateParentEducator,
       completeLessonQuiz,
       updateLessonProgress,
+      savePrivateReflection,
       togglePostReaction,
       addCommunityPost,
       addCommunityComment,
       reportCommunityPost,
+      moderateCommunityPost,
       updateSmsPreferences,
       markNotificationRead,
       markAllNotificationsRead,
       toggleEventRsvp,
+      submitVoluntarySupportRequest,
       sendTutorMessage,
       resetTutorChat,
       logout,
@@ -549,6 +749,10 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     [
       ageGroup,
       profilesByAge,
+      allCommunityPostsForModerator,
+      moderatorLogs,
+      accessibility,
+      parentEducator,
       isDark,
       isOnline,
       sidebarCollapsed,
@@ -561,16 +765,21 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       toggleOnlineMode,
       toggleSidebarCollapsed,
       setMobileMenuOpen,
+      updateAccessibility,
+      updateParentEducator,
       completeLessonQuiz,
       updateLessonProgress,
+      savePrivateReflection,
       togglePostReaction,
       addCommunityPost,
       addCommunityComment,
       reportCommunityPost,
+      moderateCommunityPost,
       updateSmsPreferences,
       markNotificationRead,
       markAllNotificationsRead,
       toggleEventRsvp,
+      submitVoluntarySupportRequest,
       sendTutorMessage,
       resetTutorChat,
       logout,

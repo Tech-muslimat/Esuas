@@ -47,6 +47,24 @@
     --input: 222 28% 19%;
     --ring: 244 82% 67%;
   }
+
+  html.a11y-font-large {
+    font-size: 112.5%;
+  }
+
+  html.a11y-font-xl {
+    font-size: 125%;
+  }
+
+  html.a11y-high-contrast {
+    --border: 222 47% 28%;
+    --muted-foreground: 222 30% 24%;
+  }
+
+  html.dark.a11y-high-contrast {
+    --border: 215 45% 48%;
+    --muted-foreground: 215 35% 86%;
+  }
 }
 
 @layer base {

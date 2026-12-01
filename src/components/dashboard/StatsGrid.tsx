@@ -21,40 +21,31 @@ export function StatsGrid() {
   const stats = [
     {
       label: "Lessons Completed",
-      value: `${completedLessons} / ${totalLessons}`,
-      subtext: `${totalLessons - completedLessons} remaining in path`,
+      value: `${completedLessons}/${totalLessons}`,
       progress: Math.round((completedLessons / Math.max(1, totalLessons)) * 100),
       icon: BookCheck,
       iconBg: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300",
       barColor: "bg-primary",
     },
     {
-      label: "Total XP Earned",
-      value: `${profile.xpTotal} XP`,
-      subtext: `${Math.max(0, profile.xpToNextLevel - profile.xpTotal)} XP to Level ${
-        profile.level + 1
-      }`,
+      label: "Total XP",
+      value: `${profile.xpTotal}`,
       progress: Math.min(100, Math.round((profile.xpTotal / profile.xpToNextLevel) * 100)),
       icon: Sparkles,
       iconBg: "bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300",
       barColor: "bg-amber-400",
     },
     {
-      label: "Current Learning Streak",
-      value: `${profile.streakDays} Days`,
-      subtext:
-        profile.streakDays >= 7
-          ? "Seven-Day Learner milestone unlocked!"
-          : `${7 - profile.streakDays} day(s) to 7-day badge`,
+      label: "Learning Streak",
+      value: `${profile.streakDays} days`,
       progress: Math.min(100, Math.round((profile.streakDays / 7) * 100)),
       icon: Flame,
       iconBg: "bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300",
       barColor: "bg-amber-500",
     },
     {
-      label: "Learning Progress",
+      label: "Overall Progress",
       value: `${overallProgress}%`,
-      subtext: "Across active curriculum",
       progress: overallProgress,
       icon: TrendingUp,
       iconBg: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300",
@@ -63,35 +54,32 @@ export function StatsGrid() {
   ];
 
   return (
-    <section aria-label="Learning statistics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Learning statistics" className="grid gap-3.5 grid-cols-2 lg:grid-cols-4">
       {stats.map((stat, idx) => {
         const Icon = stat.icon;
         return (
           <motion.div
             key={stat.label}
-            initial={{ opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3, delay: idx * 0.05 }}
+            transition={{ duration: 0.25, delay: idx * 0.04 }}
           >
-            <Card className="h-full hover:shadow-card transition-shadow">
-              <CardContent className="p-5">
-                <div className="flex items-start justify-between gap-3">
+            <Card className="h-full">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <p className="text-xs font-medium text-muted-foreground">{stat.label}</p>
-                    <p className="mt-1 font-display text-2xl font-bold tracking-tight text-foreground">
+                    <p className="text-xs text-muted-foreground">{stat.label}</p>
+                    <p className="mt-0.5 font-display text-xl sm:text-2xl font-bold tracking-tight">
                       {stat.value}
                     </p>
                   </div>
                   <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${stat.iconBg}`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${stat.iconBg}`}
                   >
-                    <Icon className="h-5 w-5" />
+                    <Icon className="h-4 w-4" />
                   </div>
                 </div>
-                <div className="mt-4 space-y-1.5">
-                  <Progress value={stat.progress} className="h-2" indicatorClassName={stat.barColor} />
-                  <p className="text-[11px] text-muted-foreground">{stat.subtext}</p>
-                </div>
+                <Progress value={stat.progress} className="h-1.5" indicatorClassName={stat.barColor} />
               </CardContent>
             </Card>
           </motion.div>

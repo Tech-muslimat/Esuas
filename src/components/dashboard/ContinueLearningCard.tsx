@@ -2,10 +2,10 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { motion } from "framer-motion";
-import { ArrowRight, Clock, PlayCircle, Sparkles, WifiOff } from "lucide-react";
+import { Clock, PlayCircle } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LANGUAGE_STRINGS } from "@/lib/i18n";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -13,7 +13,8 @@ import { LessonIllustration } from "./Illustrations";
 import { LessonQuizModal } from "@/components/interactive/LessonQuizModal";
 
 export function ContinueLearningCard() {
-  const { profile, isOnline } = useSafeSteps();
+  const { profile, accessibility } = useSafeSteps();
+  const t = LANGUAGE_STRINGS[accessibility.language];
   const [modalOpen, setModalOpen] = useState(false);
 
   const currentLesson =
@@ -22,76 +23,56 @@ export function ContinueLearningCard() {
 
   return (
     <>
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, delay: 0.1 }}
-      >
-        <Card className="overflow-hidden border-primary/20 shadow-card">
-          <CardHeader className="pb-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Badge>Continue Learning</Badge>
-                <Badge variant="outline">{currentLesson.moduleTag}</Badge>
-              </div>
-              <div className="flex items-center gap-2">
-                {currentLesson.offlineReady && (
-                  <Badge variant="secondary">
-                    {!isOnline && <WifiOff className="h-3 w-3" />}
-                    Offline Cached
-                  </Badge>
-                )}
-                <Badge variant="amber">
-                  <Sparkles className="h-3 w-3" />+{currentLesson.xpReward} XP
-                </Badge>
-              </div>
-            </div>
-            <CardTitle className="pt-2 text-xl">{currentLesson.title}</CardTitle>
-          </CardHeader>
+      <Card className="border-primary/20 shadow-card">
+        <CardContent className="p-5 sm:p-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            <LessonIllustration type={currentLesson.illustrationType} />
 
-          <CardContent className="pt-1">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
-              <LessonIllustration type={currentLesson.illustrationType} />
+            <div className="flex-1 space-y-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Badge>{t.continueLearning}</Badge>
+                <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                  <Clock className="h-3.5 w-3.5" />
+                  {currentLesson.durationMinutes} min • +{currentLesson.xpReward} XP
+                </span>
+              </div>
 
-              <div className="flex-1 space-y-3 min-w-0">
-                <p className="text-sm text-muted-foreground leading-relaxed">
+              <div>
+                <h3 className="font-display text-lg sm:text-xl font-bold text-foreground">
+                  {currentLesson.title}
+                </h3>
+                <p className="mt-1 text-sm text-muted-foreground line-clamp-2">
                   {currentLesson.shortDescription}
                 </p>
+              </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs font-medium">
-                    <span className="text-foreground">
-                      Progress: {currentLesson.progressPercent}%
-                    </span>
-                    <span className="inline-flex items-center gap-1 text-muted-foreground">
-                      <Clock className="h-3.5 w-3.5" />
-                      {currentLesson.durationMinutes} min estimated
-                    </span>
-                  </div>
-                  <Progress
-                    value={currentLesson.progressPercent}
-                    className="h-2.5"
-                    indicatorClassName="bg-gradient-to-r from-primary to-secondary"
-                  />
+              <div className="space-y-1.5">
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{currentLesson.moduleTag}</span>
+                  <span className="font-medium text-foreground">
+                    {currentLesson.progressPercent}%
+                  </span>
                 </div>
+                <Progress
+                  value={currentLesson.progressPercent}
+                  className="h-2"
+                  indicatorClassName="bg-gradient-to-r from-primary to-secondary"
+                />
+              </div>
 
-                <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                  <Button onClick={() => setModalOpen(true)}>
-                    <PlayCircle className="h-4 w-4" />
-                    Continue Learning
-                  </Button>
-                  <Button variant="outline" asChild>
-                    <Link href={`/lessons/${currentLesson.id}`}>
-                      Open Full Lesson View
-                      <ArrowRight className="h-4 w-4" />
-                    </Link>
-                  </Button>
-                </div>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <Button onClick={() => setModalOpen(true)}>
+                  <PlayCircle className="h-4 w-4" />
+                  {t.continueLearning}
+                </Button>
+                <Button variant="ghost" size="sm" asChild>
+                  <Link href={`/lessons/${currentLesson.id}`}>Full View</Link>
+                </Button>
               </div>
             </div>
-          </CardContent>
-        </Card>
-      </motion.div>
+          </div>
+        </CardContent>
+      </Card>
 
       <LessonQuizModal
         lesson={currentLesson}

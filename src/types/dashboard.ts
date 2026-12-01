@@ -1,6 +1,20 @@
 export type AgeGroup = "child" | "teen" | "adult";
 
+export type SupportedLanguage =
+  | "English"
+  | "Amharic"
+  | "Afaan Oromoo"
+  | "Tigrinya"
+  | "Somali";
+
 export type LessonStatus = "completed" | "current" | "locked";
+
+export type CommunityCategory =
+  | "Personal Safety"
+  | "Healthy Relationships"
+  | "Digital Safety"
+  | "Education and Awareness"
+  | "Community Prevention";
 
 export interface QuizQuestion {
   id: string;
@@ -14,11 +28,25 @@ export interface LessonSlide {
   title: string;
   body: string;
   keyTakeaway: string;
+  simpleBody?: string;
+}
+
+export interface LessonActivity {
+  type: "scenario" | "sorting" | "reflection";
+  title: string;
+  prompt: string;
+  choices?: {
+    label: string;
+    feedback: string;
+  }[];
+  reflectionPrompt?: string;
 }
 
 export interface LessonItem {
   id: string;
   order: number;
+  moduleId: string;
+  moduleTitle: string;
   title: string;
   shortDescription: string;
   moduleTag: string;
@@ -35,8 +63,19 @@ export interface LessonItem {
     | "support"
     | "story";
   offlineReady: boolean;
+  learningObjectives: string[];
   slides: LessonSlide[];
+  activity: LessonActivity;
+  transcript: string;
   quiz: QuizQuestion[];
+}
+
+export interface PrivateReflection {
+  id: string;
+  lessonId: string;
+  lessonTitle: string;
+  text: string;
+  savedAt: string;
 }
 
 export interface BadgeItem {
@@ -49,17 +88,21 @@ export interface BadgeItem {
   xpBonus: number;
 }
 
+export type ModerationStatus = "pending" | "approved" | "flagged" | "removed";
+
 export interface CommunityPost {
   id: string;
   anonymousAuthor: string;
   avatarColor: string;
-  category: string;
+  category: CommunityCategory;
   content: string;
   reactions: number;
   userReacted?: boolean;
   commentCount: number;
   timestamp: string;
   reported?: boolean;
+  reportReason?: string;
+  moderationStatus: ModerationStatus;
   comments: {
     id: string;
     author: string;
@@ -68,24 +111,47 @@ export interface CommunityPost {
   }[];
 }
 
+export interface ModeratorLogEntry {
+  id: string;
+  action: "Approved" | "Removed" | "Flagged for Review";
+  postId: string;
+  postExcerpt: string;
+  note: string;
+  timestamp: string;
+}
+
+export interface SmsQuiz {
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+}
+
 export interface DailySmsMessage {
   id: string;
   title: string;
   message: string;
-  language: "English" | "Amharic" | "Afaan Oromo" | "Tigrigna";
+  language: SupportedLanguage;
   enrolled: boolean;
+  subscriptionStatus: "active" | "paused" | "unsubscribed";
+  deliveryStatus: "Delivered (Simulated)" | "Paused" | "Unsubscribed";
   deliveryTime: string;
-  phoneNumberMasked: string;
+  deviceLabel: string;
   topicTag: string;
+  smsQuiz?: SmsQuiz;
 }
 
 export interface RightsResource {
   id: string;
   title: string;
   legalBasis: string;
+  articleOrProvision: string;
+  lastReviewedDate: string;
+  verificationStatus: "Verified Educational Summary" | "Draft — Pending Legal Review";
   summary: string;
   keyProtections: string[];
-  category: "Constitutional" | "Criminal Law" | "Family & Youth" | "Digital Safety";
+  supportPathway: string;
+  category: "Constitutional" | "Criminal Law" | "Family & Youth" | "Support Pathways";
 }
 
 export interface EventCampaign {
@@ -108,6 +174,14 @@ export interface SupportResource {
   isVerificationNotice?: boolean;
 }
 
+export interface VoluntarySupportRequest {
+  id: string;
+  topic: string;
+  preferredChannel: "Discreet In-App Guide" | "Community Referral Desk (Demo)";
+  note: string;
+  createdAt: string;
+}
+
 export interface NotificationItem {
   id: string;
   title: string;
@@ -117,12 +191,45 @@ export interface NotificationItem {
   type: "achievement" | "lesson" | "sms" | "community";
 }
 
+export interface RagSourceCitation {
+  chunkId: string;
+  title: string;
+  sourceDoc: string;
+  ageScope: AgeGroup | "all";
+}
+
 export interface TutorMessage {
   id: string;
   sender: "user" | "tutor";
   text: string;
   timestamp: string;
-  sourceMode: "Offline RAG Demo" | "Online Demo";
+  sourceMode: "Simulated Offline RAG" | "Simulated Online Preview";
+  language?: SupportedLanguage;
+  lessonContextTitle?: string;
+  sources?: RagSourceCitation[];
+  unavailableNotice?: boolean;
+}
+
+export interface AccessibilitySettings {
+  language: SupportedLanguage;
+  fontSize: "normal" | "large" | "xl";
+  highContrast: boolean;
+  readAloudEnabled: boolean;
+  captionsEnabled: boolean;
+  simpleLanguageMode: boolean;
+}
+
+export interface ParentEducatorSettings {
+  childAccessEnabled: boolean;
+  guardianConsentGranted: boolean;
+  consentUpdatedDate: string;
+  allowedModules: {
+    bodyAutonomy: boolean;
+    safeSecrets: boolean;
+    trustedHelpers: boolean;
+    kindPlay: boolean;
+  };
+  dailyScreenLimitMinutes: number;
 }
 
 export interface AgeGroupProfile {
@@ -143,12 +250,14 @@ export interface AgeGroupProfile {
   tutorRoleDescription: string;
   tutorSamplePrompts: string[];
   lessons: LessonItem[];
+  privateReflections: PrivateReflection[];
   badges: BadgeItem[];
   communityPosts: CommunityPost[];
   dailySms: DailySmsMessage;
-  smsHistory: { day: string; topic: string; excerpt: string }[];
+  smsHistory: { day: string; topic: string; excerpt: string; status: string }[];
   rightsResources: RightsResource[];
   events: EventCampaign[];
   supportResources: SupportResource[];
+  voluntarySupportRequests: VoluntarySupportRequest[];
   notifications: NotificationItem[];
 }

@@ -10,8 +10,8 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["var(--font-plus-jakarta)", "system-ui", "sans-serif"],
-        display: ["var(--font-outfit)", "system-ui", "sans-serif"],
+        sans: ["Inter", "Segoe UI", "system-ui", "-apple-system", "sans-serif"],
+        display: ["Segoe UI", "Inter", "system-ui", "-apple-system", "sans-serif"],
       },
       colors: {
         background: "hsl(var(--background))",
