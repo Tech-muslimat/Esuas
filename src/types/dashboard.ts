@@ -16,12 +16,34 @@ export type CommunityCategory =
   | "Education and Awareness"
   | "Community Prevention";
 
+export type SafetyTopicFlag =
+  | "body_autonomy"
+  | "unsafe_secrets"
+  | "saying_no"
+  | "respect_protector";
+
+export type PictureId =
+  | "wave"
+  | "hug"
+  | "shield"
+  | "secret"
+  | "adult"
+  | "gift"
+  | "stop"
+  | "help"
+  | "respect";
+
+export type ChildAvatarId = "sun" | "lion" | "star" | "tree";
+export type ChildAgeBand = "5-7" | "8-10";
+
 export interface QuizQuestion {
   id: string;
   question: string;
   options: string[];
+  optionPictures?: PictureId[];
   correctIndex: number;
   explanation: string;
+  safetyTopic?: SafetyTopicFlag;
 }
 
 export interface LessonSlide {
@@ -120,27 +142,6 @@ export interface ModeratorLogEntry {
   timestamp: string;
 }
 
-export interface SmsQuiz {
-  question: string;
-  options: string[];
-  correctIndex: number;
-  explanation: string;
-}
-
-export interface DailySmsMessage {
-  id: string;
-  title: string;
-  message: string;
-  language: SupportedLanguage;
-  enrolled: boolean;
-  subscriptionStatus: "active" | "paused" | "unsubscribed";
-  deliveryStatus: "Delivered (Simulated)" | "Paused" | "Unsubscribed";
-  deliveryTime: string;
-  deviceLabel: string;
-  topicTag: string;
-  smsQuiz?: SmsQuiz;
-}
-
 export interface RightsResource {
   id: string;
   title: string;
@@ -219,12 +220,39 @@ export interface AccessibilitySettings {
   simpleLanguageMode: boolean;
 }
 
+export interface FamilyMission {
+  id: string;
+  levelNumber: number;
+  lessonId: string;
+  title: string;
+  conversationCard: string;
+  activity: string;
+  whatToSay: string[];
+  whatToAvoid: string[];
+  unlocked: boolean;
+  completed: boolean;
+}
+
+export interface SafetyCoachingAlert {
+  id: string;
+  topic: SafetyTopicFlag;
+  title: string;
+  tip: string;
+  createdAt: string;
+  acknowledged: boolean;
+}
+
 export interface ParentEducatorSettings {
+  pinConfigured: boolean;
   childAccessEnabled: boolean;
   guardianConsentGranted: boolean;
   consentUpdatedDate: string;
   guardianPasscode: string;
   agePasscodes: Record<AgeGroup, string>;
+  familyNickname: string;
+  childAvatarId: ChildAvatarId;
+  childAgeBand: ChildAgeBand;
+  familyStreakWeeks: number;
   allowedModules: {
     bodyAutonomy: boolean;
     safeSecrets: boolean;
@@ -255,8 +283,6 @@ export interface AgeGroupProfile {
   privateReflections: PrivateReflection[];
   badges: BadgeItem[];
   communityPosts: CommunityPost[];
-  dailySms: DailySmsMessage;
-  smsHistory: { day: string; topic: string; excerpt: string; status: string }[];
   rightsResources: RightsResource[];
   events: EventCampaign[];
   supportResources: SupportResource[];

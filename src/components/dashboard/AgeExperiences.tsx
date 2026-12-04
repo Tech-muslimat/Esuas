@@ -14,7 +14,6 @@ import {
   ArrowRight,
   Award,
   Heart,
-  MessageSquareText,
   Users,
   ShieldCheck,
   Lock,
@@ -36,14 +35,6 @@ import {
 } from "./Illustrations";
 import { LearningPathPreview } from "./LearningPathPreview";
 import { LessonQuizModal } from "@/components/interactive/LessonQuizModal";
-import { AiTutorWorkspace } from "@/components/interactive/AiTutorWorkspace";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 
 /* -------------------------------------------------------------------------- */
 /* Reusable Interactive GBV Myth vs. Reality Card                             */
@@ -125,7 +116,6 @@ const SAFE_HELPERS = [
 export function ChildOverview() {
   const { profile } = useSafeSteps();
   const [lessonOpen, setLessonOpen] = useState(false);
-  const [tutorOpen, setTutorOpen] = useState(false);
   const [selectedHelper, setSelectedHelper] = useState<number>(0);
 
   const activeStory =
@@ -249,10 +239,12 @@ export function ChildOverview() {
                   size="sm"
                   variant="secondary"
                   className="rounded-xl"
-                  onClick={() => setTutorOpen(true)}
+                  asChild
                 >
-                  <MessageCircle className="h-4 w-4" />
-                  Chat with {profile.mascotName}
+                  <Link href="/ai-tutor">
+                    <MessageCircle className="h-4 w-4" />
+                    Chat with {profile.mascotName}
+                  </Link>
                 </Button>
               </div>
             </CardContent>
@@ -295,16 +287,6 @@ export function ChildOverview() {
         open={lessonOpen}
         onOpenChange={setLessonOpen}
       />
-
-      <Dialog open={tutorOpen} onOpenChange={setTutorOpen}>
-        <DialogContent className="max-w-xl">
-          <DialogHeader>
-            <DialogTitle>Chat with {profile.mascotName}</DialogTitle>
-            <DialogDescription>Friendly safety answers for ages 5–10.</DialogDescription>
-          </DialogHeader>
-          <AiTutorWorkspace compact />
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
@@ -315,8 +297,7 @@ export function ChildOverview() {
 export function TeenOverview() {
   const { profile, togglePostReaction } = useSafeSteps();
   const [lessonOpen, setLessonOpen] = useState(false);
-  const [tutorOpen, setTutorOpen] = useState(false);
-  const [rightTab, setRightTab] = useState<"sms" | "community" | "badges">("sms");
+  const [rightTab, setRightTab] = useState<"community" | "badges">("community");
 
   const currentLesson =
     profile.lessons.find((l) => l.status === "current") ??
@@ -435,8 +416,10 @@ export function TeenOverview() {
                   Ask {profile.mascotName} about consent, online coercion, or helping a friend.
                 </p>
                 <div className="flex gap-2 pt-0.5">
-                  <Button size="sm" onClick={() => setTutorOpen(true)}>
-                    <MessageCircle className="h-4 w-4" /> Start Chat
+                  <Button size="sm" asChild>
+                    <Link href="/ai-tutor">
+                      <MessageCircle className="h-4 w-4" /> Start Chat
+                    </Link>
                   </Button>
                   <Button size="sm" variant="outline" asChild>
                     <Link href="/ai-tutor">Full View</Link>
@@ -456,10 +439,9 @@ export function TeenOverview() {
           {/* Unified Engagement Card */}
           <Card className="shadow-soft">
             <CardContent className="p-5 space-y-4">
-              <div className="grid grid-cols-3 rounded-xl bg-muted p-1 gap-1">
+              <div className="grid grid-cols-2 rounded-xl bg-muted p-1 gap-1">
                 {(
                   [
-                    { id: "sms", label: "Daily SMS", icon: MessageSquareText },
                     { id: "community", label: "Peer Space", icon: Users },
                     { id: "badges", label: "Badges", icon: Award },
                   ] as const
@@ -482,22 +464,6 @@ export function TeenOverview() {
                   );
                 })}
               </div>
-
-              {rightTab === "sms" && (
-                <div className="space-y-3">
-                  <p className="rounded-xl bg-muted/40 p-3.5 text-xs leading-relaxed">
-                    &ldquo;{profile.dailySms.message}&rdquo;
-                  </p>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">
-                      {profile.dailySms.language} • {profile.dailySms.deliveryTime}
-                    </span>
-                    <Link href="/daily-sms" className="font-semibold text-primary hover:underline">
-                      SMS Settings →
-                    </Link>
-                  </div>
-                </div>
-              )}
 
               {rightTab === "community" && topPost && (
                 <div className="space-y-3">
@@ -569,16 +535,6 @@ export function TeenOverview() {
         open={lessonOpen}
         onOpenChange={setLessonOpen}
       />
-
-      <Dialog open={tutorOpen} onOpenChange={setTutorOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Chat with {profile.mascotName}</DialogTitle>
-            <DialogDescription>Private teen learning companion</DialogDescription>
-          </DialogHeader>
-          <AiTutorWorkspace compact />
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
@@ -705,12 +661,6 @@ export function AdultOverview() {
                     title: `Ask ${profile.mascotName} (Legal & Referral Guide)`,
                     sub: "Ethiopian rights & survivor-centered listening",
                     icon: MessageCircle,
-                  },
-                  {
-                    href: "/daily-sms",
-                    title: `Daily Rights Brief (${profile.dailySms.language})`,
-                    sub: profile.dailySms.title,
-                    icon: MessageSquareText,
                   },
                   {
                     href: "/community",

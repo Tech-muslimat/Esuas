@@ -471,44 +471,6 @@ export const teenProfileData: AgeGroupProfile = {
       comments: [],
     },
   ],
-  dailySms: {
-    id: "sms-teen-1",
-    title: "Today's Digital Boundary Tip",
-    message:
-      "Safe Steps Tip: Real trust never asks for your passwords or private photos. If someone pressures you online, pause, block, and talk to a trusted adult.",
-    language: "English",
-    enrolled: true,
-    subscriptionStatus: "active",
-    deliveryStatus: "Delivered (Simulated)",
-    deliveryTime: "08:00 AM",
-    deviceLabel: "Enrolled Demo Device",
-    topicTag: "Digital Safety",
-    smsQuiz: {
-      question: "SMS Mini-Check: Does healthy friendship ever require sharing account passwords?",
-      options: [
-        "No — digital privacy applies to every friendship",
-        "Yes — to prove loyalty",
-      ],
-      correctIndex: 0,
-      explanation: "Keeping passwords private protects both you and your contacts.",
-    },
-  },
-  smsHistory: [
-    {
-      day: "Yesterday",
-      topic: "Consent",
-      excerpt:
-        "Consent is an enthusiastic 'yes' without pressure—and you can always change your mind.",
-      status: "Delivered (Simulated)",
-    },
-    {
-      day: "2 days ago",
-      topic: "Bystander Action",
-      excerpt:
-        "Notice someone being excluded or teased? Checking in privately afterward shows powerful care.",
-      status: "Delivered (Simulated)",
-    },
-  ],
   rightsResources: [
     {
       id: "tr-1",

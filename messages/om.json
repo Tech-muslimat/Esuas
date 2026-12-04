@@ -1,0 +1,42 @@
+{
+  "appName": "Family Club (Waldaa Maatii)",
+  "translationStatus": "[Needs native review — Afaan Oromo]",
+  "nav": {
+    "childView": "Ilaalcha Daa'imaa",
+    "parentView": "Ilaalcha Maatii",
+    "adminView": "Ilaalcha Bulchiinsaa"
+  },
+  "familySetup": {
+    "title": "Piroofaayilii Maatii (Iccitii Eegame)",
+    "subtitle": "Maqaa masoo fi suuraa fakkeenyaa qofa fayyadami. Maqaa dhugaa ykn bilbila hin galchin.",
+    "nicknameLabel": "Maqaa Masoo Daa'imaa",
+    "ageBandLabel": "Garee Umurii",
+    "avatarLabel": "Fakkeenya Filadhu",
+    "pinLabel": "PIN Maatii (lakkoofsa 4)",
+    "saveButton": "Piroofaayilii Olkaa'i"
+  },
+  "child": {
+    "streakLabel": "Walitti Fufiinsa Maatii",
+    "audioToggle": "Dubbisa Sagalee",
+    "nextStory": "Sadarkaa Jalqabi",
+    "switchToParent": "Ilaalcha Maatii (PIN)"
+  },
+  "parent": {
+    "gentlePromptTitle": "Gorsa Marii Laafaa",
+    "missionsTitle": "Ergama Maatii Torbanii",
+    "conversationCard": "Kaardii Marii",
+    "familyActivity": "Sochii Maatii Gabaabaa",
+    "whatToSay": "Waan jedhamuu qabu",
+    "whatToAvoid": "Waan irraa of eegamu",
+    "markDone": "Ergama Xumurameera",
+    "completed": "Xumurameera",
+    "needHelp": "Gargaarsa barbaaddaa?"
+  },
+  "admin": {
+    "title": "Cuunfaa Sagantaa Maqaa-malee",
+    "subtitle": "Lakkoofsa waliigalaa qofa. Odeeffannoon dhuunfaa tokkollee hin mul'atu.",
+    "totalFamilies": "Maatiiwwan Hirmaatan",
+    "levelCompletions": "Xumura Sadarkaawwanii",
+    "mostMissed": "Mata-dureewwan Irra Caalaa Dogoggoraman"
+  }
+}

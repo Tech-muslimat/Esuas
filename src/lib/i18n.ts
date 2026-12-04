@@ -1,4 +1,7 @@
-import { SupportedLanguage } from "@/types/dashboard";
+import { QuizQuestion, SupportedLanguage } from "@/types/dashboard";
+import enMessages from "../../messages/en.json";
+import omMessages from "../../messages/om.json";
+import amMessages from "../../messages/am.json";
 
 export interface LocalizedStrings {
   greetingPrefix: string;
@@ -58,6 +61,14 @@ export const LANGUAGE_STRINGS: Record<SupportedLanguage, LocalizedStrings> = {
   },
 };
 
+export type FamilyClubMessages = typeof enMessages;
+
+export function getFamilyClubMessages(language: SupportedLanguage): FamilyClubMessages {
+  if (language === "Afaan Oromoo") return omMessages;
+  if (language === "Amharic") return amMessages;
+  return enMessages;
+}
+
 export const SUPPORTED_LANGUAGES: SupportedLanguage[] = [
   "English",
   "Amharic",
@@ -65,3 +76,5 @@ export const SUPPORTED_LANGUAGES: SupportedLanguage[] = [
   "Tigrinya",
   "Somali",
 ];
+
+export type { QuizQuestion };

@@ -81,7 +81,7 @@ export function LearningPathPreview({ compact = false }: { compact?: boolean }) 
           <div className="relative pl-6 sm:pl-7 space-y-4">
             {/* Vertical Connecting Track */}
             <div
-              className="absolute left-[19px] sm:left-[23px] top-5 bottom-5 w-0.5 bg-gradient-to-b from-secondary via-primary/50 to-border"
+              className="absolute left-[19px] sm:left-[23px] top-5 bottom-5 w-0.5 bg-border"
               aria-hidden="true"
             />
 
@@ -133,7 +133,7 @@ export function LearningPathPreview({ compact = false }: { compact?: boolean }) 
                       isCompleted &&
                         "border-teal-200/70 bg-teal-50/40 hover:bg-teal-50/80 dark:border-teal-500/25 dark:bg-teal-950/15",
                       isCurrent &&
-                        "border-primary/40 bg-gradient-to-r from-primary/[0.06] to-teal-500/[0.04] shadow-sm hover:border-primary hover:shadow-md",
+                        "border-primary bg-primary/5 hover:bg-primary/10",
                       isLocked &&
                         "border-border/70 bg-muted/25 opacity-75 hover:opacity-95"
                     )}
@@ -144,7 +144,7 @@ export function LearningPathPreview({ compact = false }: { compact?: boolean }) 
                           {lesson.moduleTag}
                         </span>
                         {isCurrent && (
-                          <Badge className="text-[10px] py-0 px-2">Active Step</Badge>
+                          <Badge className="text-[10px] py-0 px-2">Active</Badge>
                         )}
                       </div>
                       <p className="font-display text-sm sm:text-base font-semibold text-foreground truncate">

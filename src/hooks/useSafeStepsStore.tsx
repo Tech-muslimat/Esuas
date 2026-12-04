@@ -10,23 +10,29 @@ import React, {
 } from "react";
 import { AGE_PROFILES, getInitialProfileForAge } from "@/data";
 import { ragEngine } from "@/lib/rag/retriever";
+import { evaluateSafetyQuizUncertainty } from "@/lib/safety-rules";
 import {
   buildInitialTutorGreeting,
   containsPotentialIdentifyingInfo,
   DEFAULT_ACCESSIBILITY,
   DEFAULT_PARENT_EDUCATOR,
   getAnonymousHandle,
+  INITIAL_FAMILY_MISSIONS,
   INITIAL_MODERATOR_LOGS,
 } from "@/stores/safesteps-helpers";
 import {
   AccessibilitySettings,
   AgeGroup,
   AgeGroupProfile,
+  ChildAgeBand,
+  ChildAvatarId,
   CommunityCategory,
-  DailySmsMessage,
+  FamilyMission,
   LessonItem,
   ModeratorLogEntry,
   ParentEducatorSettings,
+  SafetyCoachingAlert,
+  SafetyTopicFlag,
   TutorMessage,
   VoluntarySupportRequest,
 } from "@/types/dashboard";
@@ -48,6 +54,9 @@ interface SafeStepsContextValue {
   moderatorLogs: ModeratorLogEntry[];
   accessibility: AccessibilitySettings;
   parentEducator: ParentEducatorSettings;
+  familyMissions: FamilyMission[];
+  safetyAlerts: SafetyCoachingAlert[];
+  missedTopicCounts: Record<SafetyTopicFlag, number>;
   isDark: boolean;
   isOnline: boolean;
   sidebarCollapsed: boolean;
@@ -66,6 +75,15 @@ interface SafeStepsContextValue {
   setSearchQuery: (q: string) => void;
   updateAccessibility: (updates: Partial<AccessibilitySettings>) => void;
   updateParentEducator: (updates: Partial<ParentEducatorSettings>) => void;
+  updateFamilyProfile: (updates: {
+    familyNickname: string;
+    childAvatarId: ChildAvatarId;
+    childAgeBand: ChildAgeBand;
+    childPin?: string;
+  }) => void;
+  recordQuizAttempt: (lessonId: string, selectedAnswers: Record<string, number>) => void;
+  toggleMissionComplete: (missionId: string) => void;
+  acknowledgeSafetyAlert: (alertId: string) => void;
   completeLessonQuiz: (lessonId: string) => { unlockedNextId: string | null; xpGained: number };
   updateLessonProgress: (lessonId: string, percent: number) => void;
   savePrivateReflection: (lessonId: string, lessonTitle: string, text: string) => void;
@@ -82,7 +100,6 @@ interface SafeStepsContextValue {
     decision: "approved" | "removed",
     note: string
   ) => void;
-  updateSmsPreferences: (updates: Partial<DailySmsMessage>) => void;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   toggleEventRsvp: (eventId: string) => void;
@@ -109,7 +126,7 @@ function getTutorStorageKey(group: AgeGroup): string {
 }
 
 export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
-  const [ageGroup, setAgeGroupState] = useState<AgeGroup>("teen");
+  const [ageGroup, setAgeGroupState] = useState<AgeGroup>("child");
   const [profilesByAge, setProfilesByAge] = useState<Record<AgeGroup, AgeGroupProfile>>(() => ({
     child: getInitialProfileForAge("child"),
     teen: getInitialProfileForAge("teen"),
@@ -119,6 +136,17 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     useState<AccessibilitySettings>(DEFAULT_ACCESSIBILITY);
   const [parentEducator, setParentEducator] =
     useState<ParentEducatorSettings>(DEFAULT_PARENT_EDUCATOR);
+  const [familyMissions, setFamilyMissions] =
+    useState<FamilyMission[]>(INITIAL_FAMILY_MISSIONS);
+  const [safetyAlerts, setSafetyAlerts] = useState<SafetyCoachingAlert[]>([]);
+  const [missedTopicCounts, setMissedTopicCounts] = useState<
+    Record<SafetyTopicFlag, number>
+  >({
+    unsafe_secrets: 14,
+    body_autonomy: 9,
+    saying_no: 7,
+    respect_protector: 5,
+  });
   const [moderatorLogs, setModeratorLogs] =
     useState<ModeratorLogEntry[]>(INITIAL_MODERATOR_LOGS);
 
@@ -254,11 +282,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
 
   const confirmAgeSwitchWithPasscode = useCallback(
     (code: string) => {
-      if (!pendingAgeTarget) return false;
+      if (!pendingAgeTarget || !parentEducator.pinConfigured) return false;
       const expected =
-        parentEducator.agePasscodes?.[pendingAgeTarget] ??
+        parentEducator.agePasscodes?.[pendingAgeTarget] ||
         parentEducator.guardianPasscode;
-      if (code.trim() === expected) {
+      if (expected && code.trim() === expected) {
         applyAgeGroupSwitch(pendingAgeTarget);
         return true;
       }
@@ -268,6 +296,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       applyAgeGroupSwitch,
       parentEducator.agePasscodes,
       parentEducator.guardianPasscode,
+      parentEducator.pinConfigured,
       pendingAgeTarget,
     ]
   );
@@ -332,6 +361,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       let unlockedNextId: string | null = null;
       let xpGained = 0;
 
+      // Unlock matching Family Mission if this is a child level
+      setFamilyMissions((prevMissions) =>
+        prevMissions.map((m) => (m.lessonId === lessonId ? { ...m, unlocked: true } : m))
+      );
+
       setProfilesByAge((prevMap) => {
         const current = prevMap[ageGroup];
         const targetIndex = current.lessons.findIndex((l) => l.id === lessonId);
@@ -393,6 +427,110 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     },
     [ageGroup, persistProfile]
   );
+
+  const updateFamilyProfile = useCallback(
+    (updates: {
+      familyNickname: string;
+      childAvatarId: ChildAvatarId;
+      childAgeBand: ChildAgeBand;
+      childPin?: string;
+    }) => {
+      const nick = updates.familyNickname.trim() || "Maya";
+      const initials = nick.slice(0, 2).toUpperCase();
+      updateParentEducator({
+        pinConfigured: true,
+        familyNickname: nick,
+        childAvatarId: updates.childAvatarId,
+        childAgeBand: updates.childAgeBand,
+        guardianPasscode: updates.childPin ?? parentEducator.guardianPasscode,
+        agePasscodes: updates.childPin
+          ? {
+              child: updates.childPin,
+              teen: updates.childPin,
+              adult: updates.childPin,
+            }
+          : parentEducator.agePasscodes,
+      });
+      updateProfileForGroup("child", (prev) => ({
+        ...prev,
+        displayName: nick,
+        learnerFirstName: nick,
+        avatarInitials: initials,
+        ageRangeLabel: `Ages ${updates.childAgeBand}`,
+      }));
+    },
+    [
+      parentEducator.agePasscodes,
+      parentEducator.guardianPasscode,
+      updateParentEducator,
+      updateProfileForGroup,
+    ]
+  );
+
+  const recordQuizAttempt = useCallback(
+    (lessonId: string, selectedAnswers: Record<string, number>) => {
+      const lesson = profilesByAge[ageGroup].lessons.find((l) => l.id === lessonId);
+      if (!lesson) return;
+
+      // Update anonymous aggregate missed topic counts
+      lesson.quiz.forEach((q) => {
+        if (q.safetyTopic && selectedAnswers[q.id] !== q.correctIndex) {
+          setMissedTopicCounts((prev) => ({
+            ...prev,
+            [q.safetyTopic!]: (prev[q.safetyTopic!] ?? 0) + 1,
+          }));
+        }
+      });
+
+      // Rule-based uncertainty check (no AI)
+      const evalResult = evaluateSafetyQuizUncertainty(lesson.quiz, selectedAnswers);
+      if (evalResult.needsParentChat && evalResult.flaggedTopic) {
+        setSafetyAlerts((prev) => {
+          const alreadyExists = prev.some(
+            (a) => a.topic === evalResult.flaggedTopic && !a.acknowledged
+          );
+          if (alreadyExists) return prev;
+          return [
+            {
+              id: `alert-${Date.now()}`,
+              topic: evalResult.flaggedTopic!,
+              title: evalResult.coachingTitle,
+              tip: evalResult.coachingTip,
+              createdAt: "Just now",
+              acknowledged: false,
+            },
+            ...prev,
+          ];
+        });
+      }
+    },
+    [ageGroup, profilesByAge]
+  );
+
+  const toggleMissionComplete = useCallback(
+    (missionId: string) => {
+      setFamilyMissions((prev) =>
+        prev.map((m) => {
+          if (m.id !== missionId) return m;
+          const nextCompleted = !m.completed;
+          updateParentEducator({
+            familyStreakWeeks: Math.max(
+              0,
+              parentEducator.familyStreakWeeks + (nextCompleted ? 1 : -1)
+            ),
+          });
+          return { ...m, completed: nextCompleted };
+        })
+      );
+    },
+    [parentEducator.familyStreakWeeks, updateParentEducator]
+  );
+
+  const acknowledgeSafetyAlert = useCallback((alertId: string) => {
+    setSafetyAlerts((prev) =>
+      prev.map((a) => (a.id === alertId ? { ...a, acknowledged: true } : a))
+    );
+  }, []);
 
   const updateLessonProgress = useCallback(
     (lessonId: string, percent: number) => {
@@ -580,29 +718,6 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     [updateProfileForGroup]
   );
 
-  const updateSmsPreferences = useCallback(
-    (updates: Partial<DailySmsMessage>) => {
-      updateActiveProfile((prev) => {
-        const nextSms = { ...prev.dailySms, ...updates };
-        if (updates.subscriptionStatus === "active") {
-          nextSms.enrolled = true;
-          nextSms.deliveryStatus = "Delivered (Simulated)";
-        } else if (updates.subscriptionStatus === "paused") {
-          nextSms.enrolled = false;
-          nextSms.deliveryStatus = "Paused";
-        } else if (updates.subscriptionStatus === "unsubscribed") {
-          nextSms.enrolled = false;
-          nextSms.deliveryStatus = "Unsubscribed";
-        }
-        return {
-          ...prev,
-          dailySms: nextSms,
-        };
-      });
-    },
-    [updateActiveProfile]
-  );
-
   const markNotificationRead = useCallback(
     (id: string) => {
       updateActiveProfile((prev) => ({
@@ -761,6 +876,9 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       moderatorLogs,
       accessibility,
       parentEducator,
+      familyMissions,
+      safetyAlerts,
+      missedTopicCounts,
       isDark,
       isOnline,
       sidebarCollapsed,
@@ -779,6 +897,10 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       setSearchQuery,
       updateAccessibility,
       updateParentEducator,
+      updateFamilyProfile,
+      recordQuizAttempt,
+      toggleMissionComplete,
+      acknowledgeSafetyAlert,
       completeLessonQuiz,
       updateLessonProgress,
       savePrivateReflection,
@@ -787,7 +909,6 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       addCommunityComment,
       reportCommunityPost,
       moderateCommunityPost,
-      updateSmsPreferences,
       markNotificationRead,
       markAllNotificationsRead,
       toggleEventRsvp,
@@ -805,6 +926,9 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       moderatorLogs,
       accessibility,
       parentEducator,
+      familyMissions,
+      safetyAlerts,
+      missedTopicCounts,
       isDark,
       isOnline,
       sidebarCollapsed,
@@ -822,6 +946,10 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       setMobileMenuOpen,
       updateAccessibility,
       updateParentEducator,
+      updateFamilyProfile,
+      recordQuizAttempt,
+      toggleMissionComplete,
+      acknowledgeSafetyAlert,
       completeLessonQuiz,
       updateLessonProgress,
       savePrivateReflection,
@@ -830,7 +958,6 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       addCommunityComment,
       reportCommunityPost,
       moderateCommunityPost,
-      updateSmsPreferences,
       markNotificationRead,
       markAllNotificationsRead,
       toggleEventRsvp,

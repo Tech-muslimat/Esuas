@@ -373,41 +373,6 @@ export const adultProfileData: AgeGroupProfile = {
       comments: [],
     },
   ],
-  dailySms: {
-    id: "sms-adult-1",
-    title: "Daily Rights & Prevention Brief",
-    message:
-      "Safe Steps Brief: Under Ethiopia's Revised Family Code, mutual consent and a minimum age of 18 protect dignity in marriage. Share accurate rights info with your community.",
-    language: "Amharic",
-    enrolled: true,
-    subscriptionStatus: "active",
-    deliveryStatus: "Delivered (Simulated)",
-    deliveryTime: "07:30 AM",
-    deviceLabel: "Enrolled Demo Device",
-    topicTag: "Education and Awareness",
-    smsQuiz: {
-      question: "SMS Check: What is the minimum legal marriage age under the Revised Family Code?",
-      options: ["16 years", "18 years"],
-      correctIndex: 1,
-      explanation: "Proclamation No. 213/2000 requires both spouses to be at least 18 years old.",
-    },
-  },
-  smsHistory: [
-    {
-      day: "Yesterday",
-      topic: "Survivor Support",
-      excerpt:
-        "Believe without judgment, protect confidentiality, and share verified referral pathways.",
-      status: "Delivered (Simulated)",
-    },
-    {
-      day: "2 days ago",
-      topic: "Economic Autonomy",
-      excerpt:
-        "Equal access to financial resources strengthens family stability and prevents coercion.",
-      status: "Delivered (Simulated)",
-    },
-  ],
   rightsResources: [
     {
       id: "ar-1",

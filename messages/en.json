@@ -1,0 +1,42 @@
+{
+  "appName": "Family Club",
+  "translationStatus": "Source (English)",
+  "nav": {
+    "childView": "Child View",
+    "parentView": "Parent View",
+    "adminView": "Admin Aggregate View"
+  },
+  "familySetup": {
+    "title": "Family Profile (Privacy-First)",
+    "subtitle": "Use a nickname and avatar only. Never enter real names, photos, or phone numbers.",
+    "nicknameLabel": "Child Nickname",
+    "ageBandLabel": "Age Band",
+    "avatarLabel": "Choose Avatar",
+    "pinLabel": "Parent PIN (4 digits)",
+    "saveButton": "Save Family Profile"
+  },
+  "child": {
+    "streakLabel": "Shared Family Streak",
+    "audioToggle": "Audio Narration",
+    "nextStory": "Start Level",
+    "switchToParent": "Parent View (PIN)"
+  },
+  "parent": {
+    "gentlePromptTitle": "Gentle Coaching Prompt",
+    "missionsTitle": "Weekly Family Missions",
+    "conversationCard": "Conversation Card",
+    "familyActivity": "Short Family Activity",
+    "whatToSay": "What to say",
+    "whatToAvoid": "What to avoid",
+    "markDone": "Mark Mission Complete",
+    "completed": "Completed",
+    "needHelp": "Need help?"
+  },
+  "admin": {
+    "title": "Anonymous Program Overview",
+    "subtitle": "Aggregate counts only. Zero personal or family identifiers are stored or shown.",
+    "totalFamilies": "Participating Families",
+    "levelCompletions": "Completions by Level",
+    "mostMissed": "Most-Missed Safety Topics"
+  }
+}

@@ -9,7 +9,6 @@ import {
   Map,
   Bot,
   Users,
-  MessageSquareText,
   Scale,
   CalendarHeart,
   LifeBuoy,
@@ -23,6 +22,7 @@ import {
   Accessibility,
   UserCheck,
   ShieldAlert,
+  BarChart3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
@@ -51,7 +51,6 @@ function getNavItemsForAge(ageGroup: AgeGroup) {
     },
     { href: "/ai-tutor", label: "AI Companion", icon: Bot },
     { href: "/community", label: "Community", icon: Users },
-    { href: "/daily-sms", label: "Daily SMS", icon: MessageSquareText },
     { href: "/rights-laws", label: "Rights & Laws", icon: Scale },
     { href: "/events", label: "Campaigns", icon: CalendarHeart },
     { href: "/help-support", label: "Help & Support", icon: LifeBuoy },
@@ -63,6 +62,7 @@ export const ROLE_ITEMS = [
   { href: "/accessibility", label: "Accessibility", icon: Accessibility },
   { href: "/parent-educator", label: "Parent & Educator", icon: UserCheck },
   { href: "/moderator", label: "Moderator", icon: ShieldAlert },
+  { href: "/admin", label: "Admin", icon: BarChart3 },
 ];
 
 export function Sidebar() {
@@ -90,13 +90,13 @@ export function Sidebar() {
     return pathname.startsWith(href);
   };
 
-  const renderSidebarBody = (isMobile = false) => {
+  const renderSidebarContent = (isMobile = false) => {
     const collapsed = isMobile ? false : sidebarCollapsed;
 
     return (
-      <div className="flex h-full flex-col justify-between bg-card border-r border-border/80 overflow-y-auto">
+      <div className="flex h-full flex-col justify-between bg-card border-r border-border">
         <div>
-          <div className="flex items-center justify-between gap-2 px-4 py-4 border-b border-border/60">
+          <div className="flex items-center justify-between gap-2 px-4 py-4 border-b border-border/70">
             <Link
               href="/"
               onClick={() => isMobile && setMobileMenuOpen(false)}
@@ -130,10 +130,14 @@ export function Sidebar() {
               <button
                 type="button"
                 onClick={toggleSidebarCollapsed}
-                className="hidden lg:flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-muted-foreground hover:bg-muted"
+                className="hidden lg:inline-flex rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                 aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               >
-                {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+                {collapsed ? (
+                  <ChevronRight className="h-4 w-4" />
+                ) : (
+                  <ChevronLeft className="h-4 w-4" />
+                )}
               </button>
             )}
           </div>
@@ -156,7 +160,7 @@ export function Sidebar() {
                     collapsed && "justify-center px-2"
                   )}
                 >
-                  <Icon size={18} className="shrink-0" />
+                  <Icon className="h-4.5 w-4.5 shrink-0" />
                   {!collapsed && <span className="truncate">{item.label}</span>}
                 </Link>
               );
@@ -171,7 +175,10 @@ export function Sidebar() {
                 >
                   <span>Tools &amp; Roles</span>
                   <ChevronDown
-                    className={cn("h-3.5 w-3.5 transition-transform", moreOpen && "rotate-180")}
+                    className={cn(
+                      "h-3.5 w-3.5 transition-transform",
+                      moreOpen && "rotate-180"
+                    )}
                   />
                 </button>
 
@@ -186,14 +193,14 @@ export function Sidebar() {
                           href={item.href}
                           onClick={() => isMobile && setMobileMenuOpen(false)}
                           className={cn(
-                            "flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors",
+                            "flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors",
                             active
-                              ? "bg-secondary text-secondary-foreground"
+                              ? "bg-primary/15 text-primary font-semibold"
                               : "text-muted-foreground hover:bg-muted hover:text-foreground"
                           )}
                         >
-                          <Icon size={16} className="shrink-0" />
-                          <span>{item.label}</span>
+                          <Icon className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{item.label}</span>
                         </Link>
                       );
                     })}
@@ -204,27 +211,23 @@ export function Sidebar() {
           </nav>
         </div>
 
+        {/* Bottom Profile & Logout */}
         <div className="border-t border-border/70 p-3 space-y-2">
-          <div
-            className={cn(
-              "flex items-center gap-3 rounded-xl bg-muted/60 p-2.5",
-              collapsed && "justify-center p-2"
-            )}
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary font-display font-bold text-xs">
-              {profile.avatarInitials}
-            </div>
-            {!collapsed && (
+          {!collapsed && (
+            <div className="flex items-center gap-2.5 rounded-xl bg-muted/60 px-2.5 py-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+                {profile.learnerFirstName.slice(0, 2).toUpperCase()}
+              </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-semibold text-foreground">
-                  {profile.displayName}
+                <p className="text-xs font-semibold truncate">
+                  {profile.learnerFirstName}
                 </p>
-                <p className="text-[11px] text-muted-foreground">
-                  {ageConfig.label} • {ageConfig.ageRange}
+                <p className="text-[11px] text-muted-foreground truncate">
+                  {ageConfig.label} ({ageConfig.ageRange})
                 </p>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           <button
             type="button"
@@ -251,15 +254,15 @@ export function Sidebar() {
       <aside
         className={cn(
           "hidden lg:block shrink-0 transition-all duration-300 sticky top-0 h-screen z-30",
-          sidebarCollapsed ? "w-[74px]" : "w-[244px]"
+          sidebarCollapsed ? "w-[76px]" : "w-64"
         )}
       >
-        {renderSidebarBody(false)}
+        {renderSidebarContent(false)}
       </aside>
 
       <AnimatePresence>
         {mobileMenuOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="fixed inset-0 z-50 lg:hidden flex">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -271,10 +274,10 @@ export function Sidebar() {
               initial={{ x: "-100%" }}
               animate={{ x: 0 }}
               exit={{ x: "-100%" }}
-              transition={{ type: "spring", stiffness: 320, damping: 32 }}
-              className="fixed inset-y-0 left-0 w-[265px] max-w-[85vw] z-50 shadow-2xl"
+              transition={{ type: "spring", damping: 28, stiffness: 280 }}
+              className="relative z-10 w-72 max-w-[85vw] h-full"
             >
-              {renderSidebarBody(true)}
+              {renderSidebarContent(true)}
             </motion.aside>
           </div>
         )}

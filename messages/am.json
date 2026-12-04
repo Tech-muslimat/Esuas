@@ -1,0 +1,42 @@
+{
+  "appName": "Family Club (የቤተሰብ ክበብ)",
+  "translationStatus": "[Needs native review — Amharic]",
+  "nav": {
+    "childView": "የልጅ እይታ",
+    "parentView": "የወላጅ እይታ",
+    "adminView": "የአስተዳዳሪ እይታ"
+  },
+  "familySetup": {
+    "title": "የቤተሰብ መገለጫ (ሚስጥራዊነት የተጠበቀ)",
+    "subtitle": "ቅጽል ስም እና ምስል ብቻ ይጠቀሙ። እውነተኛ ስም፣ ፎቶ ወይም ስልክ ቁጥር አያስገቡ።",
+    "nicknameLabel": "የልጁ ቅጽል ስም",
+    "ageBandLabel": "የዕድሜ ክልል",
+    "avatarLabel": "ምስል ይምረጡ",
+    "pinLabel": "የወላጅ ፒን (4 አሃዝ)",
+    "saveButton": "መገለጫ አስቀምጥ"
+  },
+  "child": {
+    "streakLabel": "የቤተሰብ ተከታታይነት",
+    "audioToggle": "የድምፅ ንባብ",
+    "nextStory": "ደረጃ ጀምር",
+    "switchToParent": "የወላጅ እይታ (ፒን)"
+  },
+  "parent": {
+    "gentlePromptTitle": "ረጋ ያለ የውይይት መመሪያ",
+    "missionsTitle": "ሳምንታዊ የቤተሰብ ተልእኮዎች",
+    "conversationCard": "የውይይት ካርድ",
+    "familyActivity": "አጭር የቤተሰብ እንቅስቃሴ",
+    "whatToSay": "ምን ማለት እንዳለብዎ",
+    "whatToAvoid": "ምን ማስወገድ እንዳለብዎ",
+    "markDone": "ተልእኮ ተጠናቋል",
+    "completed": "ተጠናቋል",
+    "needHelp": "እርዳታ ይፈልጋሉ?"
+  },
+  "admin": {
+    "title": "ስም-አልባ የፕሮግራም አጠቃላይ እይታ",
+    "subtitle": "አጠቃላይ ቁጥሮች ብቻ። የግል ወይም የቤተሰብ መረጃ አይታይም።",
+    "totalFamilies": "ተሳታፊ ቤተሰቦች",
+    "levelCompletions": "በየደረጃው የተጠናቀቁ",
+    "mostMissed": "በብዛት የተሳሳቱ የደህንነት ርዕሶች"
+  }
+}

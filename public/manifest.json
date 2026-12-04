@@ -1,0 +1,10 @@
+{
+  "name": "Safe Steps & Family Club",
+  "short_name": "Family Club",
+  "description": "Offline-first GBV prevention, safety, respect, and consent learning platform.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": []
+}

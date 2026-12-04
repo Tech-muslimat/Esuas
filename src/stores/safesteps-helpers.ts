@@ -3,6 +3,7 @@ import {
   AgeGroup,
   AgeGroupProfile,
   CommunityCategory,
+  FamilyMission,
   ModeratorLogEntry,
   ParentEducatorSettings,
   TutorMessage,
@@ -26,15 +27,20 @@ export const DEFAULT_ACCESSIBILITY: AccessibilitySettings = {
 };
 
 export const DEFAULT_PARENT_EDUCATOR: ParentEducatorSettings = {
+  pinConfigured: false,
   childAccessEnabled: true,
   guardianConsentGranted: true,
   consentUpdatedDate: "2026-11-28",
-  guardianPasscode: "1234",
+  guardianPasscode: "",
   agePasscodes: {
-    child: "1234",
-    teen: "1234",
-    adult: "1234",
+    child: "",
+    teen: "",
+    adult: "",
   },
+  familyNickname: "Maya",
+  childAvatarId: "sun",
+  childAgeBand: "5-7",
+  familyStreakWeeks: 2,
   allowedModules: {
     bodyAutonomy: true,
     safeSecrets: true,
@@ -43,6 +49,69 @@ export const DEFAULT_PARENT_EDUCATOR: ParentEducatorSettings = {
   },
   dailyScreenLimitMinutes: 20,
 };
+
+export const INITIAL_FAMILY_MISSIONS: FamilyMission[] = [
+  {
+    id: "mission-1",
+    levelNumber: 1,
+    lessonId: "child-1",
+    title: "Week 1: My Body, My Choice",
+    conversationCard:
+      "Ask your child: 'When we greet family or friends, would you like a wave, a high-five, or a hug today?'",
+    activity:
+      "Practice 3 fun greeting options together at dinner so your child sees their 'no' is respected.",
+    whatToSay: [
+      "You are the boss of your body, and I will always respect your choice.",
+      "It is always okay to ask for a wave or fist-bump instead of a hug.",
+    ],
+    whatToAvoid: [
+      "Do not force hugs or kisses with relatives to 'be polite'.",
+      "Avoid teasing a child for feeling shy about physical touch.",
+    ],
+    unlocked: true,
+    completed: false,
+  },
+  {
+    id: "mission-2",
+    levelNumber: 2,
+    lessonId: "child-2",
+    title: "Week 2: Surprises vs. Unsafe Secrets",
+    conversationCard:
+      "Ask together: 'What makes a birthday surprise fun, and why should we never keep a secret that feels scary?'",
+    activity:
+      "Draw a 5-finger Safe Helper hand together and name 5 trusted adults your child can talk to anytime.",
+    whatToSay: [
+      "I will never be angry with you for telling me an unsafe secret.",
+      "Safe adults never ask children to hide things from their parents.",
+    ],
+    whatToAvoid: [
+      "Avoid scolding or reacting with panic if your child shares a worry.",
+      "Never tell a child 'don't tell your mom/dad' even playfully.",
+    ],
+    unlocked: false,
+    completed: false,
+  },
+  {
+    id: "mission-3",
+    levelNumber: 3,
+    lessonId: "child-3",
+    title: "Week 3: Respect & Being a Protector",
+    conversationCard:
+      "Talk together (especially with boys and fathers): 'How does a strong protector listen when someone says stop?'",
+    activity:
+      "Play a 2-minute 'Stop & Listen' game: freeze immediately whenever anyone says 'stop', and celebrate good listening.",
+    whatToSay: [
+      "Real strength means caring for others and respecting everyone's boundaries.",
+      "Boys and fathers help build safe homes by listening, showing kindness, and speaking up.",
+    ],
+    whatToAvoid: [
+      "Avoid sayings like 'boys will be boys' when someone ignores boundaries.",
+      "Never equate toughness with dominating or ignoring others' feelings.",
+    ],
+    unlocked: false,
+    completed: false,
+  },
+];
 
 export const INITIAL_MODERATOR_LOGS: ModeratorLogEntry[] = [
   {

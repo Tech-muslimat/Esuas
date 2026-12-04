@@ -4,7 +4,6 @@ import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  Bot,
   CheckCircle2,
   Captions,
   Lock,
@@ -20,6 +19,7 @@ import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { speakText, stopSpeaking } from "@/lib/speech";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { PictureOptionIcon } from "./PictureOptionIcon";
 
 interface LessonPlayerProps {
   lesson: LessonItem;
@@ -31,6 +31,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
     profile,
     accessibility,
     completeLessonQuiz,
+    recordQuizAttempt,
     updateLessonProgress,
     savePrivateReflection,
   } = useSafeSteps();
@@ -87,6 +88,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
 
   const handleQuizSubmit = () => {
     setSubmitted(true);
+    recordQuizAttempt(lesson.id, selectedAnswers);
     if (allCorrect) {
       const result = completeLessonQuiz(lesson.id);
       setUnlockResult(result);
@@ -198,12 +200,6 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
               Previous
             </Button>
             <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" asChild>
-                <Link href={`/ai-tutor?lesson=${encodeURIComponent(lesson.title)}`}>
-                  <Bot className="h-3.5 w-3.5 text-teal-600" />
-                  Ask {profile.mascotName}
-                </Link>
-              </Button>
               <Button onClick={handleNextSlide}>
                 {slideIdx + 1 < totalSlides ? "Next Card" : "Interactive Activity"}
                 <ArrowRight className="h-4 w-4" />
@@ -347,6 +343,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
                           "border-primary bg-primary/10 text-primary font-medium";
                       }
 
+                      const picId = q.optionPictures?.[optIdx];
                       return (
                         <button
                           key={opt}
@@ -355,9 +352,10 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
                           onClick={() =>
                             setSelectedAnswers((prev) => ({ ...prev, [q.id]: optIdx }))
                           }
-                          className={`w-full rounded-xl border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-all ${styleClass}`}
+                          className={`flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left text-xs sm:text-sm transition-all min-h-[48px] ${styleClass}`}
                         >
-                          {opt}
+                          {picId && <PictureOptionIcon id={picId} />}
+                          <span>{opt}</span>
                         </button>
                       );
                     })}
@@ -404,6 +402,11 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
               ? `You earned +${unlockResult.xpGained} XP and unlocked the next step in your learning path.`
               : "Great review! You kept your knowledge sharp."}
           </p>
+          {profile.ageGroup === "child" && (
+            <p className="rounded-xl bg-amber-50 dark:bg-amber-500/15 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
+              Weekly Family Mission unlocked in Parent View!
+            </p>
+          )}
           <div className="flex justify-center gap-2 pt-2">
             {onFinishClose ? (
               <Button onClick={onFinishClose}>
