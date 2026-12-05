@@ -3,17 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import {
-  Brain,
-  ChevronRight,
-  HeartHandshake,
-  Info,
-  Play,
-  ShieldCheck,
-  Smile,
-  Sparkles,
-  Volume2,
-} from "lucide-react";
+import { ChevronRight, Play, Smile, Sparkles, Volume2 } from "lucide-react";
 import { CHILD_PATH_META } from "@/data/child-paths";
 import { speakText } from "@/lib/speech";
 import { cn } from "@/lib/utils";
@@ -25,13 +15,12 @@ import {
   MascotIllustration,
   ProgressRing,
 } from "@/components/dashboard/Illustrations";
+import { CandyJarWidget } from "./CandyJarWidget";
+import { ChildJourneyMap } from "./ChildJourneyMap";
 import {
   ChildLumiCompanionCard,
   ChildProgressSummaryCard,
   ChildSafeHelpersCard,
-  PathModuleCard,
-  SharedFoundationSection,
-  findPreviousLessonTitle,
 } from "./ChildSharedWidgets";
 
 const FEELINGS_CHECK_IN: {
@@ -56,13 +45,15 @@ const FEELINGS_CHECK_IN: {
     id: "worried",
     label: "Worried",
     emoji: "😟",
-    message: "It is brave to notice worry. Talking to a parent, teacher, or safe adult always helps.",
+    message:
+      "It is brave to notice worry. Talking to a parent, teacher, or safe adult always helps.",
   },
   {
     id: "frustrated",
     label: "Frustrated",
     emoji: "😤",
-    message: "Big feelings are normal. Try 3 slow belly breaths and talk gently about what happened.",
+    message:
+      "Big feelings are normal. Try 3 slow belly breaths and talk gently about what happened.",
   },
   {
     id: "proud",
@@ -75,13 +66,18 @@ const FEELINGS_CHECK_IN: {
 export function BoysDashboard({
   profile,
   childName,
+  candySummary,
   onSelectLesson,
 }: {
   profile: AgeGroupProfile;
   childName: string;
+  candySummary: {
+    totalCandies: number;
+    completedModulesCount: number;
+    totalModulesCount: number;
+  };
   onSelectLesson: (lesson: LessonItem) => void;
 }) {
-  const [lockedNotice, setLockedNotice] = useState<string | null>(null);
   // Temporary UI-only check-in state: never persisted, never sent to Parent View.
   const [selectedFeelingId, setSelectedFeelingId] = useState<string | null>(null);
   const [checkInSkipped, setCheckInSkipped] = useState(false);
@@ -91,18 +87,6 @@ export function BoysDashboard({
     (l) => !l.learningPathScope || l.learningPathScope === "shared"
   );
   const boysLessons = profile.lessons.filter((l) => l.learningPathScope === "boys");
-
-  const byId = new Map(profile.lessons.map((l) => [l.id, l]));
-  const emotionLessons = ["boy-1"].map((id) => byId.get(id)).filter(Boolean) as LessonItem[];
-  const bodySafetyLessons = ["boy-2", "boy-4"]
-    .map((id) => byId.get(id))
-    .filter(Boolean) as LessonItem[];
-  const mindMattersLessons = ["boy-3"]
-    .map((id) => byId.get(id))
-    .filter(Boolean) as LessonItem[];
-  const respectLessons = ["boy-5", "boy-6"]
-    .map((id) => byId.get(id))
-    .filter(Boolean) as LessonItem[];
 
   const activeStory =
     boysLessons.find((l) => l.status === "current") ??
@@ -133,7 +117,7 @@ export function BoysDashboard({
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-sm px-3.5 py-1 text-xs font-bold">
                 <Sparkles className="h-3.5 w-3.5 text-[#ffd5ca]" />
-                {profile.xpTotal} Stars • {profile.streakDays}-Day Streak
+                {profile.xpTotal} Stars • 🍬 {candySummary.totalCandies} Candies
               </div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#e0f3f4] px-3 py-1 text-xs font-bold text-[#0e7c86]">
                 <span>{meta.emoji}</span>
@@ -145,8 +129,8 @@ export function BoysDashboard({
               Hi {childName}! Kind, Brave &amp; Safe Every Day
             </h2>
             <p className="text-sm sm:text-base text-white/95">
-              Understand your feelings, protect your mind and body, spot danger, and practice
-              respect with <strong>{profile.mascotName}</strong>.
+              Understand your feelings, protect your mind and body, stand against bullying, and
+              practice respect with <strong>{profile.mascotName}</strong>.
             </p>
 
             {activeStory && (
@@ -186,60 +170,29 @@ export function BoysDashboard({
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-8 space-y-6">
-          {/* Stories and Activities Header + Lock Notice */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-eswas-teal">
-                Stories &amp; Activities
-              </p>
-              <h3 className="font-display text-xl font-bold text-foreground">
-                Boys&apos; Safety, Emotions &amp; Respect Path
-              </h3>
-            </div>
-            <Button variant="outline" size="sm" className="rounded-xl" asChild>
-              <Link href="/learning-path">
-                Full Story Path
-                <ChevronRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-
-          {lockedNotice && (
-            <div className="flex items-center justify-between gap-2 rounded-2xl border border-eswas-coral/35 bg-eswas-coralTint px-4 py-3 text-xs text-[#9b311b]">
-              <span className="inline-flex items-center gap-2 font-medium">
-                <Info className="h-4 w-4 shrink-0" />
-                {lockedNotice}
-              </span>
-              <button
-                type="button"
-                onClick={() => setLockedNotice(null)}
-                className="underline font-semibold"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
-          {/* 1. Understanding My Emotions + Ephemeral Check-In */}
+          {/* Understanding My Emotions + Ephemeral Feelings Check-In */}
           <Card className="rounded-3xl border-2 border-eswas-teal/30 bg-[#f4fbfb] shadow-soft">
-            <CardContent className="p-5 sm:p-6 space-y-4">
+            <CardContent className="p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-eswas-tealTint text-eswas-teal">
                     <Smile className="h-4.5 w-4.5" />
                   </span>
                   <div>
-                    <h4 className="font-display text-base sm:text-lg font-bold text-foreground">
+                    <h3 className="font-display text-base font-bold text-foreground">
                       Understanding My Emotions
-                    </h4>
+                    </h3>
                     <p className="text-xs text-muted-foreground">
-                      Every feeling is okay to notice. Talking about feelings is a sign of strength.
+                      Every feeling is okay to notice—talking about feelings shows real strength.
                     </p>
                   </div>
                 </div>
-                <Badge className="bg-eswas-tealTint text-eswas-teal border border-eswas-teal/25">
-                  Module 1 Focus
-                </Badge>
+                <Button variant="outline" size="sm" className="rounded-xl" asChild>
+                  <Link href="/learning-path">
+                    Full Story Path
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                </Button>
               </div>
 
               {!checkInSkipped ? (
@@ -307,143 +260,47 @@ export function BoysDashboard({
                   </button>
                 </div>
               )}
-
-              <div className="grid gap-3.5">
-                {emotionLessons.map((lesson) => (
-                  <PathModuleCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    previousLessonTitle={findPreviousLessonTitle(profile.lessons, lesson.id)}
-                    themeVariant="boys"
-                    onSelect={(selected) => {
-                      setLockedNotice(null);
-                      onSelectLesson(selected);
-                    }}
-                    onLockedNotice={(msg) => setLockedNotice(msg)}
-                  />
-                ))}
-              </div>
             </CardContent>
           </Card>
 
-          {/* 2. My Body, My Safety */}
-          <Card className="rounded-3xl border-2 border-eswas-teal/20 bg-white shadow-soft">
-            <CardContent className="p-5 sm:p-6 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-eswas-tealTint text-eswas-teal">
-                  <ShieldCheck className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <h4 className="font-display text-base sm:text-lg font-bold text-foreground">
-                    My Body, My Safety
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    Body autonomy, spotting unsafe secrets, manipulation, and phone/online danger.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-3.5 md:grid-cols-2">
-                {bodySafetyLessons.map((lesson) => (
-                  <PathModuleCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    previousLessonTitle={findPreviousLessonTitle(profile.lessons, lesson.id)}
-                    themeVariant="boys"
-                    onSelect={(selected) => {
-                      setLockedNotice(null);
-                      onSelectLesson(selected);
-                    }}
-                    onLockedNotice={(msg) => setLockedNotice(msg)}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 3. My Mind Matters */}
-          <Card className="rounded-3xl border-2 border-eswas-plum/20 bg-white shadow-soft">
-            <CardContent className="p-5 sm:p-6 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-eswas-lavender text-eswas-plum">
-                  <Brain className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <h4 className="font-display text-base sm:text-lg font-bold text-foreground">
-                    My Mind Matters
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    Caring for your mind, noticing bullying or isolation, and asking trusted adults
-                    for help early.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-3.5">
-                {mindMattersLessons.map((lesson) => (
-                  <PathModuleCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    previousLessonTitle={findPreviousLessonTitle(profile.lessons, lesson.id)}
-                    themeVariant="boys"
-                    onSelect={(selected) => {
-                      setLockedNotice(null);
-                      onSelectLesson(selected);
-                    }}
-                    onLockedNotice={(msg) => setLockedNotice(msg)}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 4. Respect & Healthy Friendships */}
-          <Card className="rounded-3xl border-2 border-eswas-teal/20 bg-white shadow-soft">
-            <CardContent className="p-5 sm:p-6 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-eswas-coralTint text-eswas-coral">
-                  <HeartHandshake className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <h4 className="font-display text-base sm:text-lg font-bold text-foreground">
-                    Respect &amp; Healthy Friendships
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    Listening to &ldquo;No&rdquo; right away, respecting everyone equally, and
-                    getting adult help safely.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-3.5 md:grid-cols-2">
-                {respectLessons.map((lesson) => (
-                  <PathModuleCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    previousLessonTitle={findPreviousLessonTitle(profile.lessons, lesson.id)}
-                    themeVariant="boys"
-                    onSelect={(selected) => {
-                      setLockedNotice(null);
-                      onSelectLesson(selected);
-                    }}
-                    onLockedNotice={(msg) => setLockedNotice(msg)}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 5. Shared Safety Foundation — For Every Child */}
-          <SharedFoundationSection
-            sharedLessons={sharedLessons}
+          {/* Boys' Module-Based Duolingo-Inspired Journey */}
+          <ChildJourneyMap
+            lessons={boysLessons}
             allLessons={profile.lessons}
+            variant="boys"
+            headerTag="Boys' Learning Path"
+            headerTitle="Emotions, Body Safety, Mind, Respect & Speaking Up"
+            headerSubtitle="Story • Learn • Explore • Choose • Quiz • Remember • Reward"
             onSelectLesson={onSelectLesson}
-            accentColor="teal"
           />
+
+          {/* Shared Safety Foundation — For Every Child */}
+          <div className="pt-2">
+            <Badge className="mb-2 bg-eswas-tealTint text-eswas-teal border border-eswas-teal/25">
+              Equal Safety Foundation
+            </Badge>
+            <ChildJourneyMap
+              lessons={sharedLessons}
+              allLessons={profile.lessons}
+              variant="shared"
+              headerTag="Shared Core"
+              headerTitle="Shared Safety Foundation — For Every Child"
+              headerSubtitle="Home, classroom, walking to school, market, minibus, and family phone safety."
+              onSelectLesson={onSelectLesson}
+            />
+          </div>
         </div>
 
-        {/* Right Sidebar: Safe Helpers, Lumi & Personal Learning Progress */}
+        {/* Right Sidebar: Candy Jar, Safe Helpers, Lumi & Progress */}
         <div className="lg:col-span-4 space-y-5">
+          <CandyJarWidget
+            totalCandies={candySummary.totalCandies}
+            totalGoalCandies={candySummary.totalModulesCount}
+            completedModulesCount={candySummary.completedModulesCount}
+            totalModulesCount={candySummary.totalModulesCount}
+            variant="boys"
+            childName={childName}
+          />
           <ChildSafeHelpersCard accent="teal" />
           <ChildLumiCompanionCard
             mascotName={profile.mascotName}

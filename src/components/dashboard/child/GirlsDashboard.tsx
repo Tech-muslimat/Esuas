@@ -3,16 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import {
-  ChevronRight,
-  Heart,
-  Info,
-  Play,
-  Scale,
-  Shield,
-  Sparkles,
-  Volume2,
-} from "lucide-react";
+import { ChevronRight, Heart, Play, Sparkles, Volume2 } from "lucide-react";
 import { CHILD_PATH_META } from "@/data/child-paths";
 import { speakText } from "@/lib/speech";
 import { AgeGroupProfile, LessonItem } from "@/types/dashboard";
@@ -23,31 +14,36 @@ import {
   MascotIllustration,
   ProgressRing,
 } from "@/components/dashboard/Illustrations";
+import { CandyJarWidget } from "./CandyJarWidget";
+import { ChildJourneyMap } from "./ChildJourneyMap";
 import {
   ChildLumiCompanionCard,
   ChildProgressSummaryCard,
   ChildSafeHelpersCard,
-  PathModuleCard,
-  SharedFoundationSection,
-  findPreviousLessonTitle,
 } from "./ChildSharedWidgets";
 
 const CONFIDENCE_PHRASES = [
   "My voice matters and deserves to be heard.",
   "My body belongs to me — I can say No anytime.",
+  "Every girl belongs in school, learning and playing safely.",
   "Asking a trusted adult for help is always brave.",
 ];
 
 export function GirlsDashboard({
   profile,
   childName,
+  candySummary,
   onSelectLesson,
 }: {
   profile: AgeGroupProfile;
   childName: string;
+  candySummary: {
+    totalCandies: number;
+    completedModulesCount: number;
+    totalModulesCount: number;
+  };
   onSelectLesson: (lesson: LessonItem) => void;
 }) {
-  const [lockedNotice, setLockedNotice] = useState<string | null>(null);
   const [phraseIdx, setPhraseIdx] = useState<number>(0);
 
   const meta = CHILD_PATH_META.girls;
@@ -55,15 +51,6 @@ export function GirlsDashboard({
     (l) => !l.learningPathScope || l.learningPathScope === "shared"
   );
   const girlsLessons = profile.lessons.filter((l) => l.learningPathScope === "girls");
-
-  const byId = new Map(profile.lessons.map((l) => [l.id, l]));
-  const confidenceLessons = ["girl-1"].map((id) => byId.get(id)).filter(Boolean) as LessonItem[];
-  const boundaryLessons = ["girl-2", "girl-3"]
-    .map((id) => byId.get(id))
-    .filter(Boolean) as LessonItem[];
-  const rightsLessons = ["girl-4", "girl-5"]
-    .map((id) => byId.get(id))
-    .filter(Boolean) as LessonItem[];
 
   const activeStory =
     girlsLessons.find((l) => l.status === "current") ??
@@ -92,7 +79,7 @@ export function GirlsDashboard({
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-sm px-3.5 py-1 text-xs font-bold">
                 <Sparkles className="h-3.5 w-3.5 text-[#ffd5ca]" />
-                {profile.xpTotal} Stars • {profile.streakDays}-Day Streak
+                {profile.xpTotal} Stars • 🍬 {candySummary.totalCandies} Candies
               </div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#f6e9f4] px-3 py-1 text-xs font-bold text-[#7a2e7e]">
                 <span>{meta.emoji}</span>
@@ -104,8 +91,8 @@ export function GirlsDashboard({
               Hi {childName}! Your Voice, Your Strength
             </h2>
             <p className="text-sm sm:text-base text-white/95">
-              Grow your confidence, know your body rules, spot unfair tricks, and explore your
-              rights with <strong>{profile.mascotName}</strong>.
+              Grow your confidence, know your body rules, protect your school dreams, and reach
+              trusted adults with <strong>{profile.mascotName}</strong>.
             </p>
 
             {activeStory && (
@@ -145,60 +132,29 @@ export function GirlsDashboard({
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-8 space-y-6">
-          {/* Stories and Activities Header + Lock Notice */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-eswas-plum">
-                Stories &amp; Activities
-              </p>
-              <h3 className="font-display text-xl font-bold text-foreground">
-                Girls&apos; Empowerment &amp; Safety Journey
-              </h3>
-            </div>
-            <Button variant="outline" size="sm" className="rounded-xl" asChild>
-              <Link href="/learning-path">
-                Full Story Path
-                <ChevronRight className="h-4 w-4" />
-              </Link>
-            </Button>
-          </div>
-
-          {lockedNotice && (
-            <div className="flex items-center justify-between gap-2 rounded-2xl border border-eswas-coral/35 bg-eswas-coralTint px-4 py-3 text-xs text-[#9b311b]">
-              <span className="inline-flex items-center gap-2 font-medium">
-                <Info className="h-4 w-4 shrink-0" />
-                {lockedNotice}
-              </span>
-              <button
-                type="button"
-                onClick={() => setLockedNotice(null)}
-                className="underline font-semibold"
-              >
-                Dismiss
-              </button>
-            </div>
-          )}
-
-          {/* 1. Confidence & Self-Worth */}
+          {/* Confidence & Self-Worth Daily Voice Strip */}
           <Card className="rounded-3xl border-2 border-eswas-plum/25 bg-[#fdf8fc] shadow-soft">
-            <CardContent className="p-5 sm:p-6 space-y-4">
+            <CardContent className="p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-eswas-lavender text-eswas-plum">
                     <Heart className="h-4.5 w-4.5" />
                   </span>
                   <div>
-                    <h4 className="font-display text-base sm:text-lg font-bold text-foreground">
+                    <h3 className="font-display text-base font-bold text-foreground">
                       Confidence &amp; Self-Worth
-                    </h4>
+                    </h3>
                     <p className="text-xs text-muted-foreground">
-                      Your ideas, feelings, and voice matter every day.
+                      Tap Hear It to practice speaking with a strong, calm voice.
                     </p>
                   </div>
                 </div>
-                <Badge className="bg-eswas-lavender text-eswas-plum border border-eswas-plum/20">
-                  Confidence Builder
-                </Badge>
+                <Button variant="outline" size="sm" className="rounded-xl" asChild>
+                  <Link href="/learning-path">
+                    Full Story Path
+                    <ChevronRight className="h-4 w-4" />
+                  </Link>
+                </Button>
               </div>
 
               <div className="rounded-2xl border border-eswas-plum/20 bg-white p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -224,114 +180,55 @@ export function GirlsDashboard({
                       setPhraseIdx((prev) => (prev + 1) % CONFIDENCE_PHRASES.length)
                     }
                   >
-                    Next Affirmation
+                    Next Phrase
                   </Button>
                 </div>
               </div>
-
-              <div className="grid gap-3.5">
-                {confidenceLessons.map((lesson) => (
-                  <PathModuleCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    previousLessonTitle={findPreviousLessonTitle(profile.lessons, lesson.id)}
-                    themeVariant="girls"
-                    onSelect={(selected) => {
-                      setLockedNotice(null);
-                      onSelectLesson(selected);
-                    }}
-                    onLockedNotice={(msg) => setLockedNotice(msg)}
-                  />
-                ))}
-              </div>
             </CardContent>
           </Card>
 
-          {/* 2. My Body, My Boundaries */}
-          <Card className="rounded-3xl border-2 border-eswas-plum/20 bg-white shadow-soft">
-            <CardContent className="p-5 sm:p-6 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-eswas-coralTint text-eswas-coral">
-                  <Shield className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <h4 className="font-display text-base sm:text-lg font-bold text-foreground">
-                    My Body, My Boundaries
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    Personal space rules, spotting tricks, and stepping away safely.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-3.5 md:grid-cols-2">
-                {boundaryLessons.map((lesson) => (
-                  <PathModuleCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    previousLessonTitle={findPreviousLessonTitle(profile.lessons, lesson.id)}
-                    themeVariant="girls"
-                    onSelect={(selected) => {
-                      setLockedNotice(null);
-                      onSelectLesson(selected);
-                    }}
-                    onLockedNotice={(msg) => setLockedNotice(msg)}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 3. My Rights & Safety */}
-          <Card className="rounded-3xl border-2 border-eswas-plum/20 bg-white shadow-soft">
-            <CardContent className="p-5 sm:p-6 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-eswas-lavender text-eswas-plum">
-                  <Scale className="h-4.5 w-4.5" />
-                </span>
-                <div>
-                  <h4 className="font-display text-base sm:text-lg font-bold text-foreground">
-                    My Rights &amp; Safety
-                  </h4>
-                  <p className="text-xs text-muted-foreground">
-                    Fair treatment, child rights, and reaching trusted adult helpers.
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid gap-3.5 md:grid-cols-2">
-                {rightsLessons.map((lesson) => (
-                  <PathModuleCard
-                    key={lesson.id}
-                    lesson={lesson}
-                    previousLessonTitle={findPreviousLessonTitle(profile.lessons, lesson.id)}
-                    themeVariant="girls"
-                    onSelect={(selected) => {
-                      setLockedNotice(null);
-                      onSelectLesson(selected);
-                    }}
-                    onLockedNotice={(msg) => setLockedNotice(msg)}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* 4. Shared Safety Foundation — For Every Child */}
-          <SharedFoundationSection
-            sharedLessons={sharedLessons}
+          {/* Girls' Module-Based Duolingo-Inspired Journey */}
+          <ChildJourneyMap
+            lessons={girlsLessons}
             allLessons={profile.lessons}
+            variant="girls"
+            headerTag="Girls' Learning Path"
+            headerTitle="Confidence, Boundaries, School & Rights"
+            headerSubtitle="Story • Learn • Explore • Choose • Quiz • Remember • Reward"
             onSelectLesson={onSelectLesson}
-            accentColor="plum"
           />
+
+          {/* Shared Safety Foundation — For Every Child */}
+          <div className="pt-2">
+            <Badge className="mb-2 bg-eswas-lavender text-eswas-plum border border-eswas-plum/20">
+              Equal Safety Foundation
+            </Badge>
+            <ChildJourneyMap
+              lessons={sharedLessons}
+              allLessons={profile.lessons}
+              variant="shared"
+              headerTag="Shared Core"
+              headerTitle="Shared Safety Foundation — For Every Child"
+              headerSubtitle="Home, classroom, walking to school, market, minibus, and family phone safety."
+              onSelectLesson={onSelectLesson}
+            />
+          </div>
         </div>
 
-        {/* Right Sidebar: Safe Helpers, Lumi & Personal Learning Progress */}
+        {/* Right Sidebar: Candy Jar, Safe Helpers, Lumi & Progress */}
         <div className="lg:col-span-4 space-y-5">
+          <CandyJarWidget
+            totalCandies={candySummary.totalCandies}
+            totalGoalCandies={candySummary.totalModulesCount}
+            completedModulesCount={candySummary.completedModulesCount}
+            totalModulesCount={candySummary.totalModulesCount}
+            variant="girls"
+            childName={childName}
+          />
           <ChildSafeHelpersCard accent="coral" />
           <ChildLumiCompanionCard
             mascotName={profile.mascotName}
-            description="Ask Lumi about your strong voice, body rules, or what to do if someone breaks a safety rule."
+            description="Ask Lumi about your strong voice, body rules, staying in school, or reaching trusted adults."
             starterPrompt="How can I use a strong voice to say No?"
             variant="girls"
           />

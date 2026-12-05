@@ -21,10 +21,10 @@ export const CHILD_PATH_META: Record<
     badgeLabel: "Girls' Path",
     emoji: "🌸",
     description:
-      "Builds confidence, body safety, personal rights, spotting unfair behavior, and speaking up to trusted adults.",
+      "Builds confidence, body safety, personal rights, staying in school, spotting tricks, and speaking up to trusted adults.",
     shortDescription:
-      "Builds confidence, body safety, personal rights, spotting unfair behavior, and speaking up to trusted adults.",
-    highlight: "Shared safety foundation + 5 Girls' empowerment lessons",
+      "Builds confidence, body safety, personal rights, staying in school, spotting tricks, and speaking up to trusted adults.",
+    highlight: "6 Shared Safety stories + 6 Girls' empowerment modules",
   },
   boys: {
     id: "boys",
@@ -33,51 +33,58 @@ export const CHILD_PATH_META: Record<
     badgeLabel: "Boys' Path",
     emoji: "🦁",
     description:
-      "6 modules on understanding feelings, body safety, emotional well-being, spotting danger, respect, and speaking up.",
+      "Modules on understanding feelings, body safety, mental well-being, spotting danger, respect, school fairness, and speaking up.",
     shortDescription:
-      "6 modules on understanding feelings, body safety, emotional well-being, spotting danger, respect, and speaking up.",
-    highlight: "Shared safety foundation + 6 Boys' safety & respect modules",
+      "Modules on understanding feelings, body safety, mental well-being, spotting danger, respect, school fairness, and speaking up.",
+    highlight: "6 Shared Safety stories + 7 Boys' safety & respect modules",
   },
 };
 
 const SHARED_EXTRA_LESSON: LessonItem = {
   id: "child-shared-4",
   order: 4,
-  moduleId: "shared-foundation",
-  moduleTitle: "Shared Safety Foundation",
+  moduleId: "shared-community",
+  moduleTitle: "Module 2: School, Walk & Community Safety",
   learningPathScope: "shared",
+  settingTag: "Walking to School",
   title: "Spotting Unsafe Moments & Trusted Helpers",
   shortDescription:
-    "Recognize early warning feelings, practice empathy in friendships, and reach safe grown-ups right away.",
-  moduleTag: "Shared Foundation",
+    "Walk to school safely with friends, notice warning feelings, and reach trusted adults right away.",
+  moduleTag: "Shared • Walking to School",
   durationMinutes: 6,
   xpReward: 110,
+  candyReward: 1,
+  rememberTakeaway: "Walk with friends or safe adults, listen to your warning bell, and tell a trusted grown-up right away.",
+  safeActionSteps: [
+    "Stay on bright, familiar paths when walking to school.",
+    "Move away to a safe adult if anyone ignores your 'Stop!'.",
+  ],
   status: "locked",
   progressPercent: 0,
   illustrationType: "support",
   offlineReady: true,
   learningObjectives: [
-    "Notice body clues like a fluttery tummy when something feels unsafe.",
+    "Notice body clues like a fluttery tummy when walking to school or playing.",
     "Practice kind, equal friendships where everyone's 'no' is respected.",
     "Move to a safe place and tell a trusted adult—never handle danger alone.",
   ],
   slides: [
     {
-      title: "1. Listening to your inner warning bell",
-      body: "Our bodies give us helpful clues! If your tummy feels tight or you feel confused or worried around someone, that is a signal to step back and go near a trusted adult.",
-      simpleBody: "If your tummy feels worried, move to a safe adult right away.",
-      keyTakeaway: "Your feelings are smart signals that help keep you safe.",
+      title: "1. Story: Dawit and Mekdes walk to school",
+      body: "Every morning, Dawit and Mekdes walk along the main road past Auntie Tigist's shop toward the school gate. When someone unfamiliar waves from a quiet alley, Dawit's tummy feels fluttery—his inner warning bell is speaking up!",
+      simpleBody: "Dawit and Mekdes stay on the main road and listen to their tummy warning bell.",
+      keyTakeaway: "Your feelings and body clues help keep you safe on the way to school.",
     },
     {
-      title: "2. Kind friends listen to 'No'",
-      body: "Girls and boys deserve equal respect. In healthy friendships, everyone shares turns, uses kind words, and stops immediately when anyone says 'No' or 'Stop'.",
+      title: "2. Learn: Kind friends listen to 'No'",
+      body: "Girls and boys deserve equal respect at school and on the walk home. In healthy friendships, everyone shares turns, uses kind words, and stops immediately when anyone says 'No' or 'Stop'.",
       simpleBody: "Kind friends share, use gentle words, and always listen to 'No'.",
-      keyTakeaway: "Equality and empathy make playtime safe for every child.",
+      keyTakeaway: "Equality and empathy make playtime and school walks safe for every child.",
     },
     {
-      title: "3. Move to safety and tell a helper",
-      body: "You never have to fix an unsafe problem by yourself. Walk away to a bright, safe place where safe grown-ups are—like a parent, teacher, or grandparent—and tell them what happened.",
-      simpleBody: "Walk to a safe place and tell a parent or teacher right away.",
+      title: "3. Explore: Move to safety and tell a helper",
+      body: "You never have to fix an unsafe problem by yourself. Walk away to a bright, safe place where safe grown-ups are—like Auntie Tigist's shop, a parent, or a teacher at the school gate—and tell them what happened.",
+      simpleBody: "Walk to a bright, safe place and tell a parent or teacher right away.",
       keyTakeaway: "Moving to safety and telling a helper is always the right step.",
     },
   ],
@@ -85,25 +92,25 @@ const SHARED_EXTRA_LESSON: LessonItem = {
     type: "sorting",
     title: "Safe Choice Check",
     prompt:
-      "During a game, someone keeps grabbing your cap even after you say 'Stop!' and you start feeling upset. What is the safest move?",
+      "On the walk to school, someone keeps grabbing your bag even after you say 'Stop!' and you feel upset. What is the safest move?",
     choices: [
       {
-        label: "Walk away to a parent, teacher, or playground supervisor and tell them",
+        label: "Walk straight toward the school gate, teacher, or a known safe shopkeeper and tell them",
         feedback: "Great choice! Moving to a safe adult gets you help without arguing alone.",
       },
       {
-        label: "Stay silent and keep playing even though it hurts my feelings",
-        feedback: "You deserve respect! Always walk to a safe grown-up if someone ignores 'Stop!'.",
+        label: "Stay silent and walk into a quiet alley alone",
+        feedback: "You deserve safety! Always stay in bright places and tell a safe grown-up.",
       },
     ],
   },
   transcript:
-    "Lumi says: When something feels wrong, listen to your warning bell. Move to a safe place and tell a trusted grown-up right away. Kind friends respect everyone's 'No'.",
+    "Lumi says: Stay on bright, familiar paths when walking to school. If something feels wrong, listen to your warning bell, move to a safe adult, and tell them right away.",
   quiz: [
     {
       id: "cs4-q1",
       safetyTopic: "saying_no",
-      question: "If a situation makes your tummy feel worried or scared, what should you do?",
+      question: "If a situation on the way to school makes your tummy feel scared, what should you do?",
       options: [
         "Move to a safe place and tell a trusted adult",
         "Try to fix a scary adult problem all alone",
@@ -142,14 +149,234 @@ const SHARED_EXTRA_LESSON: LessonItem = {
   ],
 };
 
+const SHARED_MARKET_TRANSPORT_LESSON: LessonItem = {
+  id: "child-shared-5",
+  order: 5,
+  moduleId: "shared-community",
+  moduleTitle: "Module 2: School, Walk & Community Safety",
+  learningPathScope: "shared",
+  settingTag: "Market & Public Transport",
+  title: "Smart Steps at the Market & On the Minibus",
+  shortDescription:
+    "Stay close to safe adults in busy markets and practice personal space rules on buses and bajajs.",
+  moduleTag: "Shared • Market & Transport",
+  durationMinutes: 6,
+  xpReward: 120,
+  candyReward: 1,
+  rememberTakeaway: "Hold a safe adult's hand in busy markets, keep your space bubble on transport, and speak up if anyone makes you uncomfortable.",
+  safeActionSteps: [
+    "Stay within eyesight of your parent or grandparent at the market.",
+    "Tell your parent or a safe helper immediately if anyone squeezes or touches you on a bus or bajaj.",
+  ],
+  status: "locked",
+  progressPercent: 0,
+  illustrationType: "boundaries",
+  offlineReady: true,
+  learningObjectives: [
+    "Know what to do if separated at a busy Ethiopian market.",
+    "Practice body boundary rules when riding a minibus, bus, or bajaj.",
+  ],
+  slides: [
+    {
+      title: "1. Story: Hana visits the Saturday market with Grandmother",
+      body: "The Saturday market is full of spices, baskets, and friendly chatter! Hana holds Grandmother Emebet's hand and remembers their plan: if the crowd gets busy, stay near Grandmother or stand by Uncle Tesfaye's bright shop stall—never walk off with a stranger.",
+      simpleBody: "In busy markets, Hana holds Grandmother's hand and never walks away with strangers.",
+      keyTakeaway: "Always stay with your trusted family helper in crowded markets.",
+    },
+    {
+      title: "2. Learn: Space rules on a minibus or bajaj",
+      body: "Sometimes a minibus or bajaj feels crowded. Even when seats are close, private body rules NEVER change! Nobody should touch your private parts, lean closely in a way that feels wrong, or whisper secrets during a ride.",
+      simpleBody: "Even in a crowded minibus or bajaj, private body rules never change.",
+      keyTakeaway: "No crowded ride ever gives anyone permission to break your body boundaries.",
+    },
+    {
+      title: "3. Explore: Speak up and step toward safety",
+      body: "If someone on a bus or in the market makes you feel uncomfortable or tries to pull your hand away from your family, say 'Stop!' loudly, move straight next to your parent, older sister, or a known shopkeeper, and tell them right away.",
+      simpleBody: "Say 'Stop!', move next to your safe adult, and tell them what happened.",
+      keyTakeaway: "Speak up loudly and move straight toward your trusted family adult.",
+    },
+  ],
+  activity: {
+    type: "scenario",
+    title: "Market & Bus Choice",
+    prompt:
+      "You are riding a minibus next to your parent, and someone sitting nearby keeps putting their hand on your leg even when you scoot away. What should you do?",
+    choices: [
+      {
+        label: "Move closer to my parent right away and whisper or say loudly what is happening",
+        feedback: "Brave and smart! Moving next to your parent and telling them protects you right away.",
+      },
+      {
+        label: "Stay quiet because the bus is crowded",
+        feedback: "Never stay silent to be polite—your safety comes first. Move and tell your parent!",
+      },
+    ],
+  },
+  transcript:
+    "Lumi reminds you: In busy markets and on buses or bajajs, stay close to your trusted grown-up. Your body rules always stay the same—say Stop and tell your safe adult right away.",
+  quiz: [
+    {
+      id: "cs5-q1",
+      safetyTopic: "body_autonomy",
+      question: "Do private body rules still apply when a minibus or market is crowded?",
+      options: [
+        "Yes — private body rules ALWAYS stay the same",
+        "No — rules pause when buses are busy",
+        "Only on Sundays",
+      ],
+      optionPictures: ["shield", "stop", "secret"],
+      correctIndex: 0,
+      explanation: "No crowd or busy ride changes your right to safe body boundaries.",
+    },
+    {
+      id: "cs5-q2",
+      safetyTopic: "saying_no",
+      question: "What should you do if a stranger at the market offers candy to walk away from your family?",
+      options: [
+        "Say 'No!', stay right with my family adult, and tell them immediately",
+        "Walk behind the stalls for extra sweets",
+        "Keep it a secret from Grandmother",
+      ],
+      optionPictures: ["adult", "gift", "secret"],
+      correctIndex: 0,
+      explanation: "Never leave your trusted family member with someone offering gifts or secrets.",
+    },
+    {
+      id: "cs5-q3",
+      safetyTopic: "respect_protector",
+      question: "If someone bothers you on public transport, who should you tell?",
+      options: [
+        "My parent, safe family member, or trusted adult right away",
+        "Nobody",
+        "Keep quiet until next month",
+      ],
+      optionPictures: ["help", "secret", "stop"],
+      correctIndex: 0,
+      explanation: "Telling a safe adult right away helps keep you protected.",
+    },
+  ],
+};
+
+const SHARED_PLAY_PHONE_LESSON: LessonItem = {
+  id: "child-shared-6",
+  order: 6,
+  moduleId: "shared-community",
+  moduleTitle: "Module 2: School, Walk & Community Safety",
+  learningPathScope: "shared",
+  settingTag: "Schoolyard & Family Phone",
+  title: "Kind Play, Bullying & Family Phone Safety",
+  shortDescription:
+    "Stand against unkind bullying at school and stay safe when watching cartoons or games on a phone.",
+  moduleTag: "Shared • School & Phone Safety",
+  durationMinutes: 6,
+  xpReward: 130,
+  candyReward: 1,
+  rememberTakeaway: "Kind friends never bully, and if anything weird pops up on a phone, hand the phone to Mom or Dad right away.",
+  safeActionSteps: [
+    "Include classmates kindly and tell a teacher if bullying happens.",
+    "Never send photos, tap scary pop-ups, or chat with strangers on a family phone.",
+  ],
+  status: "locked",
+  progressPercent: 0,
+  illustrationType: "cyber",
+  offlineReady: true,
+  learningObjectives: [
+    "Tell the difference between playful joking and unkind bullying.",
+    "Follow 3 safe rules when using a parent's phone or tablet.",
+  ],
+  slides: [
+    {
+      title: "1. Story: Playground turn-taking at Lideta School",
+      body: "During break time at school, two older kids laugh at young Yonas for tripping on his shoelaces and block him from the football circle. Friend Sara notices Yonas feels sad, invites him to join her group, and walks with him to tell Teacher Mulu.",
+      simpleBody: "Sara sees Yonas being teased, invites him kindly, and tells Teacher Mulu.",
+      keyTakeaway: "Standing up gently and telling a teacher stops bullying safely.",
+    },
+    {
+      title: "2. Learn: Safe rules for Mom or Dad's phone",
+      body: "Phones and tablets are fun for cartoons and learning games, but they also have rules! Never share your name, school name, or photo with someone online, and never keep a scary message or video a secret.",
+      simpleBody: "Never share your name, school, or photos on a phone—and tell parents about weird messages.",
+      keyTakeaway: "Online and phone spaces need safe rules just like the neighborhood.",
+    },
+    {
+      title: "3. Explore: Hand the phone to a parent if something feels wrong",
+      body: "If a pop-up, message, or stranger on a game asks you to send a picture, meet up, or hide the screen from your parents, put the phone down or hand it straight to Mom or Dad. You will NOT be in trouble for telling!",
+      simpleBody: "If anything scary or strange pops up on a phone, show Mom or Dad right away.",
+      keyTakeaway: "Parents are happy to help whenever you bring a phone worry to them.",
+    },
+  ],
+  activity: {
+    type: "sorting",
+    title: "Phone & Playground Check",
+    prompt:
+      "While playing a game on your older brother's phone, a stranger messages 'Send a photo of yourself and don't tell your parents!' What should you do?",
+    choices: [
+      {
+        label: "Stop playing immediately and hand the phone to my parent or older trusted family adult",
+        feedback: "100% safe! You will never be in trouble for showing a scary phone message to a parent.",
+      },
+      {
+        label: "Hide under the blanket and reply politely",
+        feedback: "Never reply or hide scary messages—always hand the phone to a trusted parent right away!",
+      },
+    ],
+  },
+  transcript:
+    "Lumi says: Kindness makes schools happy, and phones have safety rules too! Never chat with strangers or hide scary screens—show Mom, Dad, or Teacher right away.",
+  quiz: [
+    {
+      id: "cs6-q1",
+      safetyTopic: "unsafe_secrets",
+      question: "If someone on a phone game asks you to send a photo or keep a secret, what should you do?",
+      options: [
+        "Show my parent or trusted adult right away",
+        "Send just one photo",
+        "Hide the phone",
+      ],
+      optionPictures: ["adult", "secret", "stop"],
+      correctIndex: 0,
+      explanation: "Never share photos or keep online secrets—show a trusted parent immediately.",
+    },
+    {
+      id: "cs6-q2",
+      safetyTopic: "respect_protector",
+      question: "What can you do safely if you see a classmate being bullied at school?",
+      options: [
+        "Include your classmate kindly and tell a teacher",
+        "Join in the laughing",
+        "Start a fistfight",
+      ],
+      optionPictures: ["respect", "stop", "hug"],
+      correctIndex: 0,
+      explanation: "Including others kindly and telling a teacher stops bullying without fighting.",
+    },
+    {
+      id: "cs6-q3",
+      safetyTopic: "saying_no",
+      question: "Should you ever share your school name or home address with strangers online?",
+      options: [
+        "No — personal details stay private with family",
+        "Yes — with anyone who plays games",
+        "Only if they seem nice",
+      ],
+      optionPictures: ["shield", "secret", "gift"],
+      correctIndex: 0,
+      explanation: "Personal information like your school and address must stay private.",
+    },
+  ],
+};
+
 export const SHARED_CHILD_LESSONS: LessonItem[] = [
   ...childProfileData.lessons.map((lesson) => ({
     ...lesson,
     moduleId: "shared-foundation",
-    moduleTitle: "Shared Safety Foundation",
+    moduleTitle: "Module 1: Body Safety & Kindness",
     learningPathScope: "shared" as const,
+    candyReward: 1,
+    settingTag: lesson.id === "child-3" ? "School & Classroom" : "Home & Family",
   })),
   SHARED_EXTRA_LESSON,
+  SHARED_MARKET_TRANSPORT_LESSON,
+  SHARED_PLAY_PHONE_LESSON,
 ];
 
 export const GIRLS_PATH_LESSONS: LessonItem[] = [
@@ -649,6 +876,115 @@ export const GIRLS_PATH_LESSONS: LessonItem[] = [
         optionPictures: ["adult", "secret", "stop"],
         correctIndex: 0,
         explanation: "Safe Helpers are trusted grown-ups who protect and listen to you.",
+      },
+    ],
+  },
+  {
+    id: "girl-6",
+    order: 10,
+    moduleId: "girls-speaking-up",
+    moduleTitle: "Girls' Path • Self-Protection & Trusted Adults",
+    learningPathScope: "girls",
+    settingTag: "Home & School",
+    title: "Module 6: Staying in School & Growing Up Safe",
+    shortDescription:
+      "Learn that children belong in school and safe play, and that marriage is only for grown adults.",
+    moduleTag: "Girls' Path • School & Future",
+    durationMinutes: 6,
+    xpReward: 150,
+    candyReward: 1,
+    rememberTakeaway:
+      "School and safe play belong to every child. Marriage is for adults—never children—and trusted teachers or family helpers can always support you.",
+    safeActionSteps: [
+      "Tell a trusted teacher, grandparent, or parent if anyone pressures you to quit school.",
+      "Remember you deserve time to learn, play, and grow up safely.",
+    ],
+    status: "locked",
+    progressPercent: 0,
+    illustrationType: "rights",
+    offlineReady: true,
+    learningObjectives: [
+      "Recognize that pressure to leave school early for full-time work is unfair to children.",
+      "Understand clearly and calmly that marriage is for adults, never children.",
+      "Know to speak with a trusted teacher, relative, or parent if pressured.",
+    ],
+    slides: [
+      {
+        title: "1. Story: Kalkidan's love for science class",
+        body: "Nine-year-old Kalkidan loves reading and asking questions in class at her school in Hawassa. When a neighbor suggests Kalkidan should stop going to school to work all day at a shop, Kalkidan's grandmother and Teacher Selam speak up together: 'Children belong in school!'",
+        simpleBody: "Grandmother and Teacher Selam protect Kalkidan's right to stay in school.",
+        keyTakeaway: "Every girl has the right to stay in school, learn, and play.",
+      },
+      {
+        title: "2. Learn: Marriage is for adults, never children",
+        body: "Just like driving a big truck or working a full-time job, marriage is only for grown adults who are ready. Children ages 5–10 should never be pressured into marriage or leaving school to be a wife.",
+        simpleBody: "Children belong in school and safe play. Marriage is only for adults.",
+        keyTakeaway: "Childhood is a time to learn, laugh, and grow safely—never for marriage.",
+      },
+      {
+        title: "3. Explore: Ask trusted adults for support",
+        body: "If anyone ever tells a child she must drop out of school or talk about marriage while still a kid, it is NOT the child's job to argue alone. Tell a trusted teacher, school principal, grandmother, or parent right away.",
+        simpleBody: "Tell a trusted teacher or grandparent if anyone tries to take you out of school.",
+        keyTakeaway: "Safe teachers and family adults protect your place in school.",
+      },
+    ],
+    activity: {
+      type: "scenario",
+      title: "Protecting School & Childhood",
+      prompt:
+        "Someone tells a 9-year-old girl that school is 'enough now' and she should stop studying to work full-time or get married young. What is true?",
+      choices: [
+        {
+          label: "Children belong in school, marriage is for adults, and a trusted teacher or parent can help protect her",
+          feedback: "Yes! Every girl has the right to learn, play, and grow up before adult decisions.",
+        },
+        {
+          label: "Girls should stop school early whenever neighbors suggest it",
+          feedback: "Not true—children belong in classrooms and safe play, never pushed out of school.",
+        },
+      ],
+    },
+    transcript:
+      "Lumi cheers: Every girl belongs in school with her books and friends! Marriage is for grown adults, never children. Always talk to a trusted teacher or family helper if you feel pressured.",
+    quiz: [
+      {
+        id: "g6-q1",
+        safetyTopic: "saying_no",
+        question: "Who is marriage meant for?",
+        options: [
+          "Only grown adults — never children",
+          "Nine-year-old students",
+          "Anyone who finishes Grade 3",
+        ],
+        optionPictures: ["adult", "stop", "secret"],
+        correctIndex: 0,
+        explanation: "Marriage is only for adults. Children belong in school and safe homes.",
+      },
+      {
+        id: "g6-q2",
+        safetyTopic: "respect_protector",
+        question: "What should happen if someone pressures a girl to quit school for full-time work?",
+        options: [
+          "Tell a trusted teacher, grandparent, or safe adult right away",
+          "Quietly pack away all schoolbooks",
+          "Keep it a secret",
+        ],
+        optionPictures: ["help", "stop", "secret"],
+        correctIndex: 0,
+        explanation: "Teachers and trusted adults help protect every child's right to education.",
+      },
+      {
+        id: "g6-q3",
+        safetyTopic: "respect_protector",
+        question: "What do girls ages 5–10 deserve every single day?",
+        options: [
+          "School learning, safe play, rest, and kind protection",
+          "Leaving school early",
+          "Facing adult problems alone",
+        ],
+        optionPictures: ["respect", "stop", "secret"],
+        correctIndex: 0,
+        explanation: "Every child deserves learning, safety, and supportive adults.",
       },
     ],
   },
@@ -1258,6 +1594,115 @@ export const BOYS_PATH_LESSONS: LessonItem[] = [
         optionPictures: ["help", "secret", "stop"],
         correctIndex: 0,
         explanation: "Speaking up about harm protects safety and is never wrong.",
+      },
+    ],
+  },
+  {
+    id: "boy-7",
+    order: 11,
+    moduleId: "boys-mod-6",
+    moduleTitle: "Module 6: I Can Speak Up",
+    learningPathScope: "boys",
+    settingTag: "Neighborhood & School",
+    title: "Module 7: Fair Dreams, School & Safe Futures",
+    shortDescription:
+      "Support sisters and classmates staying in school, respect everyone's childhood, and ask adults for help cleanly.",
+    moduleTag: "Module 7 • School & Fair Futures",
+    durationMinutes: 6,
+    xpReward: 150,
+    candyReward: 1,
+    rememberTakeaway:
+      "Both boys and girls belong in school, childhood is never for marriage or heavy unsafe work, and asking adults for help builds a safer community.",
+    safeActionSteps: [
+      "Encourage your sisters and classmates to stay in school and enjoy safe play.",
+      "Speak to a trusted parent or teacher if anyone pressures kids to quit school or act unfairly.",
+    ],
+    status: "locked",
+    progressPercent: 0,
+    illustrationType: "peer",
+    offlineReady: true,
+    learningObjectives: [
+      "See why both boys and girls deserve to stay in school instead of being pushed into adult roles.",
+      "Understand clearly that marriage is only for adults, never children.",
+      "Stand respectfully against peer pressure to tease or exclude classmates.",
+    ],
+    slides: [
+      {
+        title: "1. Story: Roba and his sister Frehiwot study together",
+        body: "At home in Adama, Roba and his younger sister Frehiwot finish their math homework side by side before helping tidy the yard. When a cousin jokes that 'girls don't need science books,' Roba smiles calmly and says, 'Yes they do—we both belong in school!'",
+        simpleBody: "Roba and his sister Frehiwot support each other in schoolwork and chores fairly.",
+        keyTakeaway: "Brothers and friends make homes stronger when they support everyone's learning.",
+      },
+      {
+        title: "2. Learn: Childhood is for school, never marriage or unsafe work",
+        body: "Both boys and girls deserve time to learn, play football, read, and grow safely. Marriage is only for adults, and children should never be pressured to quit school to work full-time.",
+        simpleBody: "School and safe play belong to both boys and girls—marriage is only for adults.",
+        keyTakeaway: "Respecting childhood means protecting every kid's right to learn.",
+      },
+      {
+        title: "3. Explore: Speaking up without fighting",
+        body: "If older kids or adults pressure you to leave school, bully someone, or tease girls walking home, walk away to a safe place and tell a parent, teacher, or trusted family member.",
+        simpleBody: "Move to safety and tell a trusted parent or teacher when pressured.",
+        keyTakeaway: "True courage is respecting fairness and reaching safe adults.",
+      },
+    ],
+    activity: {
+      type: "sorting",
+      title: "Fair Community Choices",
+      prompt:
+        "Older boys in the neighborhood tease a classmate for walking his little sister to school and carrying books. What is the respectful response?",
+      choices: [
+        {
+          label: "Keep supporting your sister's school safety and talk with a trusted parent or teacher if teasing continues",
+          feedback: "Awesome leadership! Protecting fairness and speaking to safe adults shows real strength.",
+        },
+        {
+          label: "Stop walking with your sister so older boys won't laugh",
+          feedback: "Caring for family safety and education is something to be proud of—never hide kindness!",
+        },
+      ],
+    },
+    transcript:
+      "Lumi cheers: Way to go! Both boys and girls belong in school, childhood is for learning and safe play, and marriage is only for grown adults. Speak up to trusted adults whenever fairness needs a helper.",
+    quiz: [
+      {
+        id: "b7-q1",
+        safetyTopic: "respect_protector",
+        question: "Who belongs in school learning math, reading, and science?",
+        options: [
+          "Both boys and girls equally",
+          "Only boys",
+          "Only older kids",
+        ],
+        optionPictures: ["respect", "stop", "secret"],
+        correctIndex: 0,
+        explanation: "Every child—boy and girl—has the equal right to learn and stay in school.",
+      },
+      {
+        id: "b7-q2",
+        safetyTopic: "saying_no",
+        question: "When is someone ready for marriage?",
+        options: [
+          "Only when they are grown adults, never as children",
+          "At age 9 or 10",
+          "Whenever chores are busy",
+        ],
+        optionPictures: ["adult", "stop", "secret"],
+        correctIndex: 0,
+        explanation: "Childhood is for school and safe growth; marriage is strictly for adults.",
+      },
+      {
+        id: "b7-q3",
+        safetyTopic: "respect_protector",
+        question: "If older kids pressure you to bully someone or skip school, what should you do?",
+        options: [
+          "Walk away to safety and tell a parent, teacher, or trusted adult",
+          "Follow them to fit in",
+          "Fight them alone",
+        ],
+        optionPictures: ["help", "stop", "secret"],
+        correctIndex: 0,
+        explanation: "Walking to safety and telling a trusted adult protects everyone safely.",
       },
     ],
   },
