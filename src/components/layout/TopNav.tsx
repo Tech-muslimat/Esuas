@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
-import { LANGUAGE_STRINGS } from "@/lib/i18n";
+import { LANGUAGE_STRINGS, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 import { AgeGroup, SupportedLanguage } from "@/types/dashboard";
 import { cn } from "@/lib/utils";
 
@@ -71,9 +71,11 @@ export function TopNav() {
             }
             className="h-9 rounded-xl border border-border bg-card px-2.5 text-xs font-medium"
           >
-            <option value="Afaan Oromoo">Afaan Oromoo</option>
-            <option value="Amharic">Amharic</option>
-            <option value="English">English</option>
+            {SUPPORTED_LANGUAGES.map((lang) => (
+              <option key={lang} value={lang}>
+                {lang}
+              </option>
+            ))}
           </select>
 
           <Link

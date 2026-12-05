@@ -209,11 +209,15 @@ export interface TutorMessage {
   sender: "user" | "tutor";
   text: string;
   timestamp: string;
-  sourceMode: "Simulated Offline RAG" | "Simulated Online Preview";
+  sourceMode:
+    | "Simulated Offline RAG"
+    | "Simulated Online Preview"
+    | "Hasab AI Multilingual";
   language?: SupportedLanguage;
   lessonContextTitle?: string;
   sources?: RagSourceCitation[];
   unavailableNotice?: boolean;
+  translatedByHasab?: boolean;
 }
 
 export interface AccessibilitySettings {

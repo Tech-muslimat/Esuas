@@ -79,6 +79,7 @@ interface SafeStepsContextValue {
   isLoggedOut: boolean;
   pendingAgeTarget: AgeGroup | null;
   tutorMessages: TutorMessage[];
+  isTutorResponding: boolean;
   registeredAccounts: RegisteredDemoAccount[];
   managedChildren: ManagedChildProfile[];
   activeChildId: string | null;
@@ -127,7 +128,10 @@ interface SafeStepsContextValue {
     preferredChannel: VoluntarySupportRequest["preferredChannel"],
     note: string
   ) => void;
-  sendTutorMessage: (text: string, lessonContextTitle?: string) => void;
+  sendTutorMessage: (
+    text: string,
+    lessonContextTitle?: string
+  ) => Promise<TutorMessage | null>;
   resetTutorChat: () => void;
   logout: () => void;
   signInAsAgeGroup: (group: AgeGroup) => void;
@@ -296,6 +300,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
   const [childProgressById, setChildProgressById] = useState<
     Record<string, ChildProgressRecord>
   >({});
+  const [isTutorResponding, setIsTutorResponding] = useState(false);
 
   const [tutorByAge, setTutorByAge] = useState<Record<AgeGroup, TutorMessage[]>>(() => ({
     child: [buildInitialTutorGreeting(AGE_PROFILES.child, true)],
@@ -1124,50 +1129,125 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
   );
 
   const sendTutorMessage = useCallback(
-    (text: string, lessonContextTitle?: string) => {
+    async (
+      text: string,
+      lessonContextTitle?: string
+    ): Promise<TutorMessage | null> => {
       const trimmed = text.trim();
-      if (!trimmed) return;
+      if (!trimmed) return null;
 
-      const ragResult = ragEngine.generateResponse({
-        query: trimmed,
-        ageGroup,
-        language: accessibility.language,
-        lessonTitle: lessonContextTitle,
-        simpleLanguageMode: accessibility.simpleLanguageMode,
-        isOnline,
-      });
+      const targetAge = ageGroup;
+      const targetLanguage = accessibility.language;
+      const fallbackMode: TutorMessage["sourceMode"] = isOnline
+        ? "Simulated Online Preview"
+        : "Simulated Offline RAG";
 
       const userMsg: TutorMessage = {
         id: `u-${Date.now()}`,
         sender: "user",
         text: trimmed,
         timestamp: "Just now",
-        sourceMode: ragResult.modeLabel,
-        language: accessibility.language,
+        sourceMode: fallbackMode,
+        language: targetLanguage,
         lessonContextTitle,
-      };
-
-      const replyMsg: TutorMessage = {
-        id: `t-${Date.now() + 1}`,
-        sender: "tutor",
-        text: ragResult.answerText,
-        timestamp: "Just now",
-        sourceMode: ragResult.modeLabel,
-        language: accessibility.language,
-        lessonContextTitle,
-        sources: ragResult.sources,
-        unavailableNotice: ragResult.unavailableNotice,
       };
 
       setTutorByAge((prev) => {
-        const updated = [...prev[ageGroup], userMsg, replyMsg];
+        const updated = [...prev[targetAge], userMsg];
         try {
-          localStorage.setItem(getTutorStorageKey(ageGroup), JSON.stringify(updated));
+          localStorage.setItem(getTutorStorageKey(targetAge), JSON.stringify(updated));
         } catch {
           // Ignore
         }
-        return { ...prev, [ageGroup]: updated };
+        return { ...prev, [targetAge]: updated };
       });
+
+      setIsTutorResponding(true);
+      try {
+        let answerText = "";
+        let sourceMode: TutorMessage["sourceMode"] = fallbackMode;
+        let sources: TutorMessage["sources"] = [];
+        let unavailableNotice = false;
+        let translatedByHasab = false;
+
+        if (isOnline) {
+          try {
+            const response = await fetch("/api/hasab/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                query: trimmed,
+                ageGroup: targetAge,
+                language: targetLanguage,
+                lessonTitle: lessonContextTitle,
+                simpleLanguageMode: accessibility.simpleLanguageMode,
+                isOnline,
+              }),
+            });
+
+            if (response.ok) {
+              const data = (await response.json()) as {
+                answerText?: string;
+                modeLabel?: TutorMessage["sourceMode"];
+                sources?: TutorMessage["sources"];
+                unavailableNotice?: boolean;
+                translatedByHasab?: boolean;
+              };
+              if (data.answerText) {
+                answerText = data.answerText;
+                sourceMode = data.modeLabel ?? "Hasab AI Multilingual";
+                sources = data.sources ?? [];
+                unavailableNotice = Boolean(data.unavailableNotice);
+                translatedByHasab = Boolean(data.translatedByHasab);
+              }
+            }
+          } catch {
+            // Fall back cleanly to local RAG below
+          }
+        }
+
+        if (!answerText) {
+          const ragResult = ragEngine.generateResponse({
+            query: trimmed,
+            ageGroup: targetAge,
+            language: targetLanguage,
+            lessonTitle: lessonContextTitle,
+            simpleLanguageMode: accessibility.simpleLanguageMode,
+            isOnline,
+          });
+          answerText = ragResult.answerText;
+          sourceMode = ragResult.modeLabel;
+          sources = ragResult.sources;
+          unavailableNotice = ragResult.unavailableNotice;
+        }
+
+        const replyMsg: TutorMessage = {
+          id: `t-${Date.now() + 1}`,
+          sender: "tutor",
+          text: answerText,
+          timestamp: "Just now",
+          sourceMode,
+          language: targetLanguage,
+          lessonContextTitle,
+          sources,
+          unavailableNotice,
+          translatedByHasab,
+        };
+
+        setTutorByAge((prev) => {
+          const updated = [...prev[targetAge], replyMsg];
+          try {
+            localStorage.setItem(getTutorStorageKey(targetAge), JSON.stringify(updated));
+          } catch {
+            // Ignore
+          }
+          return { ...prev, [targetAge]: updated };
+        });
+
+        return replyMsg;
+      } finally {
+        setIsTutorResponding(false);
+      }
     },
     [accessibility.language, accessibility.simpleLanguageMode, ageGroup, isOnline]
   );
@@ -1562,6 +1642,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       isLoggedOut,
       pendingAgeTarget,
       tutorMessages: tutorByAge[ageGroup],
+      isTutorResponding,
       registeredAccounts,
       managedChildren,
       activeChildId,
@@ -1625,6 +1706,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       isLoggedOut,
       pendingAgeTarget,
       tutorByAge,
+      isTutorResponding,
       registeredAccounts,
       managedChildren,
       activeChildId,
