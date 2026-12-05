@@ -27,51 +27,54 @@ import {
 import { cn } from "@/lib/utils";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
-import { LANGUAGE_STRINGS } from "@/lib/i18n";
+import { useTranslations } from "next-intl";
 import { AgeGroup } from "@/types/dashboard";
 
-function getNavItemsForAge(ageGroup: AgeGroup) {
+function getNavItemsForAge(
+  ageGroup: AgeGroup,
+  t: (key: string) => string
+) {
   if (ageGroup === "child") {
     return [
-      { href: "/dashboard", label: "My Home", icon: LayoutDashboard },
-      { href: "/learning-path", label: "Story Path", icon: Map },
-      { href: "/ai-tutor", label: "Ask Lumi", icon: Bot },
-      { href: "/community", label: "Kindness Corner", icon: Users },
-      { href: "/help-support", label: "Safe Helpers", icon: LifeBuoy },
-      { href: "/settings", label: "Settings", icon: Settings },
+      { href: "/dashboard", label: t("myHome"), icon: LayoutDashboard },
+      { href: "/learning-path", label: t("storyPath"), icon: Map },
+      { href: "/ai-tutor", label: t("askLumi"), icon: Bot },
+      { href: "/community", label: t("kindnessCorner"), icon: Users },
+      { href: "/help-support", label: t("safeHelpers"), icon: LifeBuoy },
+      { href: "/settings", label: t("settings"), icon: Settings },
     ];
   }
 
   return [
-    { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
+    { href: "/dashboard", label: t("overview"), icon: LayoutDashboard },
     {
       href: "/learning-path",
-      label: ageGroup === "adult" ? "Curriculum" : "Learning Path",
+      label: ageGroup === "adult" ? t("curriculum") : t("learningPath"),
       icon: Map,
     },
-    { href: "/ai-tutor", label: "AI Companion", icon: Bot },
-    { href: "/community", label: "Community", icon: Users },
-    { href: "/rights-laws", label: "Rights & Laws", icon: Scale },
-    { href: "/events", label: "Campaigns", icon: CalendarHeart },
-    { href: "/help-support", label: "Help & Support", icon: LifeBuoy },
-    { href: "/settings", label: "Settings", icon: Settings },
+    { href: "/ai-tutor", label: t("aiCompanion"), icon: Bot },
+    { href: "/community", label: t("community"), icon: Users },
+    { href: "/rights-laws", label: t("rightsLaws"), icon: Scale },
+    { href: "/events", label: t("campaigns"), icon: CalendarHeart },
+    { href: "/help-support", label: t("helpSupport"), icon: LifeBuoy },
+    { href: "/settings", label: t("settings"), icon: Settings },
   ];
 }
 
 export const ROLE_ITEMS = [
-  { href: "/accessibility", label: "Accessibility", icon: Accessibility },
-  { href: "/parent-educator", label: "Parent & Educator", icon: UserCheck },
-  { href: "/moderator", label: "Moderator", icon: ShieldAlert },
-  { href: "/admin", label: "Admin", icon: BarChart3 },
-];
+  { href: "/accessibility", key: "accessibility", label: "Accessibility", icon: Accessibility },
+  { href: "/parent-educator", key: "parentEducator", label: "Parent & Educator", icon: UserCheck },
+  { href: "/moderator", key: "moderator", label: "Moderator", icon: ShieldAlert },
+  { href: "/admin", key: "admin", label: "Admin", icon: BarChart3 },
+] as const;
 
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const t = useTranslations("sidebar");
   const {
     profile,
     ageGroup,
-    accessibility,
     sidebarCollapsed,
     toggleSidebarCollapsed,
     mobileMenuOpen,
@@ -83,8 +86,7 @@ export function Sidebar() {
   const [moreOpen, setMoreOpen] = useState(isRoleRoute);
 
   const ageConfig = AGE_CONFIGS[ageGroup];
-  const t = LANGUAGE_STRINGS[accessibility.language];
-  const navItems = getNavItemsForAge(ageGroup);
+  const navItems = getNavItemsForAge(ageGroup, (k) => t(k));
 
   const isActive = (href: string) => {
     if (href === "/dashboard") return pathname === "/dashboard";
@@ -112,7 +114,7 @@ export function Sidebar() {
                     እሷስ
                   </p>
                   <p className="text-[11px] font-medium text-secondary truncate">
-                    {t.tagline}
+                    {t("tagline")}
                   </p>
                 </div>
               )}
@@ -174,7 +176,7 @@ export function Sidebar() {
                   onClick={() => setMoreOpen((o) => !o)}
                   className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted hover:text-foreground"
                 >
-                  <span>Tools &amp; Roles</span>
+                  <span>{t("toolsRoles")}</span>
                   <ChevronDown
                     className={cn(
                       "h-3.5 w-3.5 transition-transform",
@@ -201,7 +203,7 @@ export function Sidebar() {
                           )}
                         >
                           <Icon className="h-3.5 w-3.5 shrink-0" />
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate">{t(item.key)}</span>
                         </Link>
                       );
                     })}
@@ -241,10 +243,10 @@ export function Sidebar() {
               "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors",
               collapsed && "justify-center px-2"
             )}
-            title="Logout"
+            title={t("logout")}
           >
             <LogOut className="h-4 w-4 shrink-0" />
-            {!collapsed && <span>Logout</span>}
+            {!collapsed && <span>{t("logout")}</span>}
           </button>
         </div>
       </div>

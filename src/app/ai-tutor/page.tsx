@@ -3,6 +3,7 @@
 import React, { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { RotateCcw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
 import { AnimatedAiCompanion } from "@/components/dashboard/Illustrations";
@@ -13,6 +14,8 @@ import { Button } from "@/components/ui/button";
 function AiTutorContent() {
   const searchParams = useSearchParams();
   const lessonParam = searchParams.get("lesson") ?? undefined;
+  const tTutor = useTranslations("aiTutor");
+  const tCommon = useTranslations("common");
   const { profile, ageGroup, resetTutorChat } = useSafeSteps();
   const cfg = AGE_CONFIGS[ageGroup];
 
@@ -21,14 +24,14 @@ function AiTutorContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight">
-            Meet Your Learning Companion
+            {tTutor("title")}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            {profile.mascotName} • Adapted for {cfg.label} ({cfg.ageRange})
+            {profile.mascotName} • {cfg.label} ({cfg.ageRange}) — {tTutor("subtitle")}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={resetTutorChat}>
-          <RotateCcw className="h-4 w-4" /> New Chat
+          <RotateCcw className="h-4 w-4" /> {tCommon("reset")}
         </Button>
       </div>
 

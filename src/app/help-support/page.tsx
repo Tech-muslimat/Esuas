@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { EyeOff, Eye, CheckCircle2, Lock, Send } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { VoluntarySupportRequest } from "@/types/dashboard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -11,6 +12,8 @@ import { Input } from "@/components/ui/input";
 
 export default function HelpSupportPage() {
   const { profile, submitVoluntarySupportRequest } = useSafeSteps();
+  const tSupport = useTranslations("support");
+  const tCommon = useTranslations("common");
   const [hidden, setHidden] = useState(false);
   const [topic, setTopic] = useState("Trusted support directory question");
   const [channel, setChannel] =
@@ -29,14 +32,14 @@ export default function HelpSupportPage() {
     <div className="max-w-3xl space-y-6 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="font-display text-2xl font-bold tracking-tight">Help &amp; Support</h2>
+          <h2 className="font-display text-2xl font-bold tracking-tight">{tSupport("helpTitle")}</h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Learner-controlled guidance. No automatic alerts are ever triggered.
+            {tSupport("helpSubtitle")}
           </p>
         </div>
         <Button variant="outline" size="sm" onClick={() => setHidden((p) => !p)}>
           {hidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-          {hidden ? "Show" : "Hide"}
+          {hidden ? tCommon("open") : tCommon("close")}
         </Button>
       </div>
 

@@ -6,7 +6,6 @@ const BCP47_BY_LANGUAGE: Record<SupportedLanguage, string> = {
   English: "en-US",
   Amharic: "am-ET",
   "Afaan Oromoo": "om-ET",
-  Tigrinya: "ti-ET",
   Somali: "so-SO",
 };
 
@@ -36,7 +35,7 @@ export function isSpeechSupported(): boolean {
 export function speakText(
   text: string,
   onEnd?: () => void,
-  language?: SupportedLanguage
+  languageOrBcp47: SupportedLanguage | string = "en-US"
 ): boolean {
   stopSpeaking();
   if (!isSpeechSupported()) {
@@ -45,8 +44,12 @@ export function speakText(
   }
   try {
     const utterance = new SpeechSynthesisUtterance(text);
-    if (language) {
-      utterance.lang = BCP47_BY_LANGUAGE[language];
+    const mapped =
+      languageOrBcp47 in BCP47_BY_LANGUAGE
+        ? BCP47_BY_LANGUAGE[languageOrBcp47 as SupportedLanguage]
+        : languageOrBcp47;
+    if (mapped) {
+      utterance.lang = mapped;
     }
     utterance.rate = 0.96;
     utterance.pitch = 1.02;

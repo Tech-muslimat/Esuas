@@ -1,5 +1,11 @@
-import { AgeGroup, SupportedLanguage } from "@/types/dashboard";
+import { AgeGroup, LocaleCode, SupportedLanguage } from "@/types/dashboard";
+import { getMessages, languageToLocale } from "@/lib/i18n";
 import { APPROVED_KNOWLEDGE_DOCS } from "./knowledge-base";
+import {
+  getReviewNotice,
+  LOCALIZED_SUMMARIES,
+  LOCALIZED_TOPIC_KEYWORDS,
+} from "./multilingual-kb";
 import {
   DocumentChunk,
   KnowledgeDocument,
@@ -84,6 +90,10 @@ class LocalKnowledgeRagAdapter implements RagEngineAdapter {
           if (chunk.keywords.some((k) => tok.includes(k) || k.includes(tok))) {
             score += 3;
           }
+          const extraKeywords = LOCALIZED_TOPIC_KEYWORDS[chunk.docId] ?? [];
+          if (extraKeywords.some((k) => tok.includes(k) || k.includes(tok))) {
+            score += 3;
+          }
           if (lowerText.includes(tok)) {
             score += 1;
           }
@@ -126,22 +136,35 @@ class LocalKnowledgeRagAdapter implements RagEngineAdapter {
 
     const matchedDocIds = Array.from(new Set(retrieval.chunks.map((c) => c.docId)));
     const matchedDocs = APPROVED_KNOWLEDGE_DOCS.filter((d) => matchedDocIds.includes(d.id));
+    const locale = languageToLocale(input.language);
 
     const body = matchedDocs
-      .map((d) => (input.simpleLanguageMode ? d.simpleContent : d.content))
+      .map((d) => {
+        const localized =
+          locale !== "en" ? LOCALIZED_SUMMARIES[d.id]?.[locale] : undefined;
+        if (localized) return localized;
+        return input.simpleLanguageMode ? d.simpleContent : d.content;
+      })
       .join(" ");
 
+    const hasLocalized =
+      locale === "en" ||
+      matchedDocs.some((d) => Boolean(LOCALIZED_SUMMARIES[d.id]?.[locale]));
+
     const contextNote = input.lessonTitle
-      ? ` (Related to your active lesson: "${input.lessonTitle}")`
+      ? ` (${input.lessonTitle})`
       : "";
 
     const languagePrefix =
-      input.language !== "English"
-        ? `[${input.language} UI active — educational summary shown in clear English preview until full multilingual model weights are connected] `
+      locale !== "en" && !hasLocalized
+        ? `[${input.language}] `
         : "";
 
+    const reviewFooter =
+      locale !== "en" && hasLocalized ? `\n\n${getReviewNotice(locale)}` : "";
+
     return {
-      answerText: `${languagePrefix}${body}${contextNote}`,
+      answerText: `${languagePrefix}${body}${contextNote}${reviewFooter}`,
       sources: retrieval.chunks.map((c) => ({
         chunkId: c.chunkId,
         title: c.title,
@@ -155,14 +178,18 @@ class LocalKnowledgeRagAdapter implements RagEngineAdapter {
 }
 
 function buildUnavailableFallback(ageGroup: AgeGroup, language: SupportedLanguage): string {
-  const langTag = language !== "English" ? `(${language} mode) ` : "";
+  const locale: LocaleCode = languageToLocale(language);
+  const msgs = getMessages(locale);
+  if (locale !== "en") {
+    return msgs.aiTutor.unavailableFallback;
+  }
   if (ageGroup === "child") {
-    return `${langTag}I don't have a verified story card for that exact question yet! Remember: I am a learning helper, not a grown-up helper. If something makes you feel unsafe or confused, please talk to your parent, guardian, or teacher.`;
+    return "I don't have a verified story card for that exact question yet! Remember: I am a learning helper, not a grown-up helper. If something makes you feel unsafe or confused, please talk to your parent, guardian, or teacher.";
   }
   if (ageGroup === "adult") {
-    return `${langTag}Reliable verified information for that specific query is not available in the local እሷስ knowledge pack. To avoid inventing legal articles or unverified advice, please consult the Rights & Laws section for reviewed summaries or seek a qualified legal-aid office.`;
+    return "Reliable verified information for that specific query is not available in the local እሷስ knowledge pack. To avoid inventing legal articles or unverified advice, please consult the Rights & Laws section for reviewed summaries or seek a qualified legal-aid office.";
   }
-  return `${langTag}I don't have a verified lesson card answering that exact question in the local knowledge pack yet. I won't guess or invent legal details—try asking about consent, digital privacy, peer pressure, or check Help & Support if you need trusted guidance.`;
+  return "I don't have a verified lesson card answering that exact question in the local knowledge pack yet. I won't guess or invent legal details—try asking about consent, digital privacy, peer pressure, or check Help & Support if you need trusted guidance.";
 }
 
 export const ragEngine: RagEngineAdapter = new LocalKnowledgeRagAdapter(APPROVED_KNOWLEDGE_DOCS);

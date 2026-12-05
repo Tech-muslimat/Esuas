@@ -1,49 +1,36 @@
 "use client";
 
 import React from "react";
-import { Volume2, CheckCircle2 } from "lucide-react";
+import { Volume2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
-import { SUPPORTED_LANGUAGES } from "@/lib/i18n";
+import { getSpeechLangCode } from "@/lib/i18n";
 import { speakText } from "@/lib/speech";
+import { LanguageSelector } from "@/components/layout/LanguageSelector";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 
 export default function AccessibilityCenterPage() {
   const { accessibility, updateAccessibility } = useSafeSteps();
+  const tSupport = useTranslations("support");
+  const tCommon = useTranslations("common");
 
   return (
     <div className="max-w-3xl space-y-6 pb-8">
       <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight">Accessibility Center</h2>
+        <h2 className="font-display text-2xl font-bold tracking-tight">{tSupport("a11yTitle")}</h2>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Choose your language, text size, contrast, and audio preferences.
+          {tSupport("a11ySubtitle")}
         </p>
       </div>
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Language</CardTitle>
+          <CardTitle className="text-base">{tCommon("languageLabel")}</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {SUPPORTED_LANGUAGES.map((lang) => {
-            const active = accessibility.language === lang;
-            return (
-              <button
-                key={lang}
-                type="button"
-                onClick={() => updateAccessibility({ language: lang })}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs sm:text-sm font-medium ${
-                  active
-                    ? "border-primary bg-primary/10 text-primary"
-                    : "border-border hover:bg-muted"
-                }`}
-              >
-                {lang}
-                {active && <CheckCircle2 className="h-3.5 w-3.5" />}
-              </button>
-            );
-          })}
+        <CardContent>
+          <LanguageSelector variant="cards" />
         </CardContent>
       </Card>
 
@@ -116,7 +103,13 @@ export default function AccessibilityCenterPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => speakText("Eswas read-aloud check is active.")}
+            onClick={() =>
+              speakText(
+                tSupport("a11ySubtitle"),
+                undefined,
+                getSpeechLangCode(accessibility.language)
+              )
+            }
           >
             <Volume2 className="h-4 w-4" /> Test Read-Aloud
           </Button>

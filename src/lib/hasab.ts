@@ -13,7 +13,6 @@ export const HASAB_LANGUAGE_MAP: Record<SupportedLanguage, HasabLanguageCodes> =
   English: { iso3: "eng", iso2: "en", bcp47: "en-US" },
   Amharic: { iso3: "amh", iso2: "am", bcp47: "am-ET" },
   "Afaan Oromoo": { iso3: "orm", iso2: "om", bcp47: "om-ET" },
-  Tigrinya: { iso3: "tir", iso2: "ti", bcp47: "ti-ET" },
   Somali: { iso3: "som", iso2: "so", bcp47: "so-SO" },
 };
 

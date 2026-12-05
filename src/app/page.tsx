@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Image, { StaticImageData } from "next/image";
 import Link from "next/link";
 import {
@@ -15,8 +15,6 @@ import {
   MessageCircle,
   Accessibility,
   Check,
-  Menu,
-  X,
 } from "lucide-react";
 import heroWomenImg from "@assets/image.png";
 import littleLearnersImg from "@assets/image copy.png";
@@ -24,76 +22,14 @@ import knowYourRightsImg from "@assets/image copy 2.png";
 import campusWorkImg from "@assets/image copy 3.png";
 import homeFamilyImg from "@assets/image copy 4.png";
 import safetySunriseImg from "@assets/image copy 5.png";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
-import { SupportedLanguage } from "@/types/dashboard";
+import { LOCALE_OPTIONS } from "@/lib/i18n";
+import { LocaleCode } from "@/types/dashboard";
 import {
-  QuickExitButton,
   QuickExitOverlay,
   useQuickExit,
 } from "@/components/landing/QuickExitCover";
-
-type LandingLang = "en" | "om" | "am" | "ti" | "so" | "aa";
-
-interface HeroTranslation {
-  h1Before: string;
-  h1Highlight: string;
-  h1After: string;
-  sub: string;
-  cta: string;
-}
-
-const LANDING_TRANSLATIONS: Record<LandingLang, HeroTranslation> = {
-  en: {
-    h1Before: "Learn to stay safe. ",
-    h1Highlight: "Speak up.",
-    h1After: " Get help.",
-    sub: "Free, private learning about gender-based violence, your rights and the law, made for children, teens and adults, in your language, online and offline.",
-    cta: "Start learning",
-  },
-  om: {
-    h1Before: "Nagaan jiraachuu baradhu. ",
-    h1Highlight: "Sagalee kee dhageessisi.",
-    h1After: " Gargaarsa argadhu.",
-    sub: "Barnoota bilisaa fi dhoksaa, miidhaa saalaa irratti hundaa’e, mirgaa fi seera ilaalchisee, daa’immanii, dargaggootaa fi guddattootaaf.",
-    cta: "Barachuu jalqabi",
-  },
-  am: {
-    h1Before: "ደህንነትዎን ይማሩ። ",
-    h1Highlight: "ድምጽዎን ያሰሙ።",
-    h1After: " እርዳታ ያግኙ።",
-    sub: "ስለ ጾታዊ ጥቃት፣ መብቶችና ሕግ ነጻና ግላዊ ትምህርት፣ ለሕጻናት፣ ለታዳጊዎችና ለአዋቂዎች።",
-    cta: "መማር ጀምር",
-  },
-  ti: {
-    h1Before: "ውሑስ ምዃን ተማሃሩ። ",
-    h1Highlight: "ድምጽኩም ኣስምዑ።",
-    h1After: " ሓገዝ ርከቡ።",
-    sub: "ብዛዕባ ጾታዊ ጥቕዓት፣ መሰላትን ሕግን ነጻን ብሕታውን ትምህርቲ፣ ንቆልዑ፣ መንእሰያትን ዓበይትን።",
-    cta: "ምምሃር ጀምር",
-  },
-  so: {
-    h1Before: "Baro sida aad ammaan u ahaan lahayd. ",
-    h1Highlight: "Hadal.",
-    h1After: " Hel caawimo.",
-    sub: "Waxbarasho bilaash ah oo gaar ah oo ku saabsan rabshadaha jinsiga, xuquuqdaada iyo sharciga, carruurta, dhallinyarada iyo dadka waaweyn.",
-    cta: "Bilow waxbarashada",
-  },
-  aa: {
-    h1Before: "Learn to stay safe. ",
-    h1Highlight: "Speak up.",
-    h1After: " Get help.",
-    sub: "Free, private learning about gender-based violence, your rights and the law, made for children, teens and adults, in your language, online and offline.",
-    cta: "Start learning",
-  },
-};
-
-const APP_LANGUAGE_MAP: Partial<Record<LandingLang, SupportedLanguage>> = {
-  en: "English",
-  om: "Afaan Oromoo",
-  am: "Amharic",
-  ti: "Tigrinya",
-  so: "Somali",
-};
 
 interface LearningPathCardData {
   age: string;
@@ -158,55 +94,6 @@ const LEARNING_PATHS: LearningPathCardData[] = [
   },
 ];
 
-const FEATURE_CARDS: {
-  title: string;
-  description: string;
-  icon: React.ComponentType<{ className?: string }>;
-  tone: "plum" | "teal" | "amber";
-}[] = [
-    {
-      title: "Works with weak internet",
-      description:
-        "An AI assistant when you are online, a local knowledge base when you are not, and an SMS/USSD menu for phones with no data.",
-      icon: Wifi,
-      tone: "plum",
-    },
-    {
-      title: "Your language",
-      description: "Afaan Oromoo, Amharic, Afar, Somali, Tigrinya and English.",
-      icon: Globe,
-      tone: "teal",
-    },
-    {
-      title: "Ask in private",
-      description:
-        "Ask questions and get answers from verified content, without sharing your name.",
-      icon: MessageCircle,
-      tone: "amber",
-    },
-    {
-      title: "Safety alerts",
-      description:
-        "If your answers suggest you may be in danger, a helper you choose is notified.",
-      icon: ShieldCheck,
-      tone: "plum",
-    },
-    {
-      title: "Accessible to all",
-      description:
-        "Captions and sign-language video for deaf users, screen-reader support, read-aloud, high contrast and large text.",
-      icon: Accessibility,
-      tone: "teal",
-    },
-    {
-      title: "Know the law",
-      description:
-        "Ethiopian rights and laws explained in simple words, with clear steps for how to report.",
-      icon: Scale,
-      tone: "amber",
-    },
-  ];
-
 function IconBox({
   icon: Icon,
   tone,
@@ -243,20 +130,66 @@ function TickItem({ children }: { children: React.ReactNode }) {
 }
 
 export default function LandingPage() {
-  const { updateAccessibility } = useSafeSteps();
-  const { hiddenMode, activateQuickExit, restoreFromQuickExit } = useQuickExit();
-  const [lang, setLang] = useState<LandingLang>("en");
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { locale, setLocale } = useSafeSteps();
+  const t = useTranslations("landing");
+  const tCommon = useTranslations("common");
+  const { hiddenMode, restoreFromQuickExit } = useQuickExit();
 
-  const heroCopy = LANDING_TRANSLATIONS[lang] ?? LANDING_TRANSLATIONS.en;
+  const translatedPaths: LearningPathCardData[] = [
+    {
+      age: t("paths.kidAge"),
+      title: t("paths.kidTitle"),
+      description: t("paths.kidDesc"),
+      ctaLabel: t("paths.kidCta"),
+      href: "/login?path=child",
+      icon: Heart,
+      iconTone: "amber",
+      image: littleLearnersImg,
+      imageAlt: LEARNING_PATHS[0].imageAlt,
+    },
+    {
+      age: t("paths.teenAge"),
+      title: t("paths.teenTitle"),
+      description: t("paths.teenDesc"),
+      ctaLabel: t("paths.teenCta"),
+      href: "/login?path=teen",
+      icon: Scale,
+      iconTone: "plum",
+      image: knowYourRightsImg,
+      imageAlt: LEARNING_PATHS[1].imageAlt,
+    },
+    {
+      age: t("paths.unAge"),
+      title: t("paths.unTitle"),
+      description: t("paths.unDesc"),
+      ctaLabel: t("paths.unCta"),
+      href: "/login?path=adult-campus",
+      icon: BookOpen,
+      iconTone: "teal",
+      image: campusWorkImg,
+      imageAlt: LEARNING_PATHS[2].imageAlt,
+    },
+    {
+      age: t("paths.marAge"),
+      title: t("paths.marTitle"),
+      description: t("paths.marDesc"),
+      ctaLabel: t("paths.marCta"),
+      href: "/login?path=adult-family",
+      icon: Users,
+      iconTone: "plum",
+      image: homeFamilyImg,
+      imageAlt: LEARNING_PATHS[3].imageAlt,
+    },
+  ];
 
-  const handleLanguageChange = (next: LandingLang) => {
-    setLang(next);
-    const mapped = APP_LANGUAGE_MAP[next];
-    if (mapped) {
-      updateAccessibility({ language: mapped });
-    }
-  };
+  const translatedFeatures = [
+    { title: t("features.f1Title"), description: t("features.f1Desc"), icon: Wifi, tone: "plum" as const },
+    { title: t("features.f2Title"), description: t("features.f2Desc"), icon: Globe, tone: "teal" as const },
+    { title: t("features.f3Title"), description: t("features.f3Desc"), icon: MessageCircle, tone: "amber" as const },
+    { title: t("features.f4Title"), description: t("features.f4Desc"), icon: ShieldCheck, tone: "plum" as const },
+    { title: t("features.f5Title"), description: t("features.f5Desc"), icon: Accessibility, tone: "teal" as const },
+    { title: t("features.f6Title"), description: t("features.f6Desc"), icon: Scale, tone: "amber" as const },
+  ];
 
   return (
     <div className="min-h-screen bg-[#fdf8fc] text-[#2b1a2e] antialiased selection:bg-[#f1dff0] selection:text-[#7a2e7e]">
@@ -280,92 +213,32 @@ export default function LandingPage() {
               <span>እሷስ</span>
             </a>
 
-            <nav aria-label="Main" className="hidden flex-1 flex-wrap gap-1 md:flex md:pl-2">
-              {[
-                { href: "#paths", label: "Learning paths" },
-                { href: "#features", label: "Features" },
-                { href: "#safety", label: "Your safety" },
-                { href: "#how", label: "How it works" },
-                { href: "#community", label: "Community" },
-              ].map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  className="rounded-[10px] px-3 py-2 text-[0.95rem] font-medium text-[#2b1a2e] no-underline transition-colors hover:bg-[#f1dff0]"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-
             <div className="ml-auto flex flex-wrap items-center gap-2">
               <label htmlFor="landing-lang" className="sr-only">
-                Language
+                {tCommon("languageLabel")}
               </label>
               <select
                 id="landing-lang"
-                value={lang}
-                onChange={(e) => handleLanguageChange(e.target.value as LandingLang)}
-                className="rounded-xl border border-[#ead8e8] bg-white px-3 py-2 text-[0.92rem] text-[#2b1a2e] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#f5a300]"
+                aria-label={tCommon("selectLanguage")}
+                value={locale}
+                onChange={(e) => setLocale(e.target.value as LocaleCode)}
+                className="rounded-xl border border-[#ead8e8] bg-white px-3 py-2 text-[0.92rem] font-medium text-[#2b1a2e] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#f5a300]"
               >
-                <option value="en">English</option>
-                <option value="om">Afaan Oromoo</option>
-                <option value="am">አማርኛ</option>
-                <option value="ti">ትግርኛ</option>
-                <option value="so">Soomaali</option>
-                <option value="aa">Qafar af</option>
+                {LOCALE_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.nativeName}
+                  </option>
+                ))}
               </select>
 
               <Link
                 href="/login"
-                className="inline-block rounded-xl border border-[#ead8e8] bg-white px-4 py-2 text-[0.95rem] font-medium text-[#2b1a2e] no-underline transition-colors hover:bg-[#f1dff0]/60 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#f5a300]"
+                className="inline-flex items-center rounded-xl border border-[#7a2e7e] bg-[#7a2e7e] px-4 py-2 text-[0.95rem] font-semibold text-white no-underline transition-opacity hover:opacity-95 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#f5a300]"
               >
-                Log in
+                {tCommon("quickStart")}
               </Link>
-
-              <Link
-                href="/register"
-                className="inline-block rounded-xl border border-[#7a2e7e] bg-[#7a2e7e] px-4 py-2 text-[0.95rem] font-semibold text-white no-underline transition-opacity hover:opacity-95 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#f5a300]"
-              >
-                Register
-              </Link>
-
-              <QuickExitButton onClick={activateQuickExit} />
-
-              <button
-                type="button"
-                onClick={() => setMobileMenuOpen((v) => !v)}
-                aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#ead8e8] bg-white text-[#2b1a2e] md:hidden"
-              >
-                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-              </button>
             </div>
           </div>
-
-          {mobileMenuOpen && (
-            <nav
-              aria-label="Mobile"
-              className="flex flex-wrap gap-1 border-t border-[#ead8e8] py-2.5 md:hidden"
-            >
-              {[
-                { href: "#paths", label: "Learning paths" },
-                { href: "#features", label: "Features" },
-                { href: "#safety", label: "Your safety" },
-                { href: "#how", label: "How it works" },
-                { href: "#community", label: "Community" },
-              ].map((item) => (
-                <a
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-[10px] px-3 py-1.5 text-sm font-medium text-[#2b1a2e] no-underline hover:bg-[#f1dff0]"
-                >
-                  {item.label}
-                </a>
-              ))}
-            </nav>
-          )}
         </div>
       </header>
 
@@ -378,15 +251,15 @@ export default function LandingPage() {
           <div className="mx-auto grid max-w-[1120px] items-center gap-8 px-5 md:grid-cols-[1.05fr_0.95fr]">
             <div>
               <span className="inline-block rounded-full bg-[#f1dff0] px-3.5 py-1 text-[0.85rem] font-semibold text-[#7a2e7e]">
-                Prevention and awareness · Ethiopia
+                {t("hero.pill")}
               </span>
               <h1 className="my-3 text-[clamp(2.1rem,5.2vw,3.4rem)] font-extrabold leading-[1.12] tracking-[-0.02em] text-[#2b1a2e]">
-                {heroCopy.h1Before}
-                <em className="not-italic text-[#7a2e7e]">{heroCopy.h1Highlight}</em>
-                {heroCopy.h1After}
+                {t("hero.h1Before")}
+                <em className="not-italic text-[#7a2e7e]">{t("hero.h1Highlight")}</em>
+                {t("hero.h1After")}
               </h1>
               <p className="max-w-[34em] text-[1.15rem] leading-relaxed text-[#6a566d]">
-                {heroCopy.sub}
+                {t("hero.sub")}
               </p>
 
               <div className="mb-2.5 mt-6 flex flex-wrap gap-3">
@@ -394,28 +267,28 @@ export default function LandingPage() {
                   href="/login"
                   className="inline-block rounded-xl border border-[#7a2e7e] bg-[#7a2e7e] px-6 py-3.5 text-[1.05rem] font-semibold text-white no-underline transition-opacity hover:opacity-95"
                 >
-                  {heroCopy.cta}
+                  {t("hero.ctaPrimary")}
                 </Link>
                 <a
                   href="#safety"
                   className="inline-block rounded-xl border border-[#ead8e8] bg-white px-6 py-3.5 text-[1.05rem] font-medium text-[#2b1a2e] no-underline transition-colors hover:bg-[#f1dff0]/60"
                 >
-                  How we keep you safe
+                  {t("hero.ctaSecondary")}
                 </a>
               </div>
 
               <div className="mt-4 flex flex-wrap gap-4 text-[0.9rem] text-[#6a566d]">
                 <span className="inline-flex items-center gap-1.5">
                   <Lock className="h-4 w-4 text-[#7a2e7e]" />
-                  Private by design
+                  {t("hero.trustPrivate")}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Wifi className="h-4 w-4 text-[#7a2e7e]" />
-                  Works offline
+                  {t("hero.trustOffline")}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <Globe className="h-4 w-4 text-[#7a2e7e]" />
-                  6 languages
+                  {t("hero.trustLanguages")}
                 </span>
               </div>
             </div>
@@ -435,26 +308,19 @@ export default function LandingPage() {
         <section aria-label="Why this matters" className="bg-[#7a2e7e] py-9 text-white">
           <div className="mx-auto grid max-w-[1120px] grid-cols-1 gap-5 px-5 text-center sm:grid-cols-3">
             <div>
-              <b className="block text-[3rem] font-extrabold leading-[1.1]">24%</b>
-              <p className="mt-1 text-[1rem] text-white/95">
-                of women aged 15–49 in Ethiopia have experienced physical violence
-              </p>
+              <b className="block text-[3rem] font-extrabold leading-[1.1]">{t("stats.stat1Value")}</b>
+              <p className="mt-1 text-[1rem] text-white/95">{t("stats.stat1Text")}</p>
             </div>
             <div>
-              <b className="block text-[3rem] font-extrabold leading-[1.1]">8%</b>
-              <p className="mt-1 text-[1rem] text-white/95">
-                have experienced sexual violence
-              </p>
+              <b className="block text-[3rem] font-extrabold leading-[1.1]">{t("stats.stat2Value")}</b>
+              <p className="mt-1 text-[1rem] text-white/95">{t("stats.stat2Text")}</p>
             </div>
             <div>
-              <b className="block text-[3rem] font-extrabold leading-[1.1]">58%</b>
-              <p className="mt-1 text-[1rem] text-white/95">
-                of those who experienced it told no one and sought no help
-              </p>
+              <b className="block text-[3rem] font-extrabold leading-[1.1]">{t("stats.stat3Value")}</b>
+              <p className="mt-1 text-[1rem] text-white/95">{t("stats.stat3Text")}</p>
             </div>
             <small className="col-span-full mt-2 block text-center text-[0.88rem] opacity-85">
-              Figures from the hackathon brief, citing the Ethiopian Demographic and Health Survey
-              2024–2025. እሷስ is built for the 58% who stay silent.
+              {t("stats.footnote")}
             </small>
           </div>
         </section>
@@ -463,18 +329,17 @@ export default function LandingPage() {
         <section id="paths" className="py-16">
           <div className="mx-auto max-w-[1120px] px-5 text-center">
             <span className="inline-block rounded-full bg-[#f1dff0] px-3.5 py-1 text-[0.85rem] font-semibold text-[#7a2e7e]">
-              Four learning paths
+              {t("paths.pill")}
             </span>
             <h2 className="mt-2 text-[clamp(1.6rem,3.6vw,2.2rem)] font-bold leading-[1.2] text-[#2b1a2e]">
-              Learning that fits your age and life
+              {t("paths.title")}
             </h2>
             <p className="mx-auto mt-2 max-w-[34em] text-[1.15rem] leading-relaxed text-[#6a566d]">
-              Each path has its own style, stories and lessons, grounded in Ethiopian homes,
-              schools, campuses and workplaces.
+              {t("paths.subtitle")}
             </p>
 
             <div className="mt-8 grid grid-cols-1 gap-4 text-left sm:grid-cols-2 lg:grid-cols-4">
-              {LEARNING_PATHS.map((path) => (
+              {translatedPaths.map((path) => (
                 <div
                   key={path.title}
                   className="flex flex-col justify-between rounded-[20px] border border-[#ead8e8] bg-white p-5 transition-all duration-200 hover:-translate-y-1 hover:shadow-[0_10px_24px_rgba(122,46,126,0.12)]"
@@ -513,21 +378,18 @@ export default function LandingPage() {
           <div className="mx-auto grid max-w-[1120px] items-center gap-10 px-5 md:grid-cols-2">
             <div>
               <span className="inline-block rounded-full bg-[#f1dff0] px-3.5 py-1 text-[0.85rem] font-semibold text-[#7a2e7e]">
-                For everyone
+                {t("community.pill")}
               </span>
               <h2 className="mt-2 text-[clamp(1.6rem,3.6vw,2.2rem)] font-bold leading-[1.2] text-[#2b1a2e]">
-                A community that listens
+                {t("community.title")}
               </h2>
               <p className="mt-2 max-w-[34em] text-[1.15rem] leading-relaxed text-[#6a566d]">
-                Gender-based violence affects women, girls, men and boys. እሷስ is for the whole
-                community, not only for survivors.
+                {t("community.subtitle")}
               </p>
               <ul className="mt-4 list-none space-y-1 p-0">
-                <TickItem>Share experiences and advice anonymously</TickItem>
-                <TickItem>Join local learning events and school or campus clubs</TickItem>
-                <TickItem>
-                  Guides for elders, teachers and religious leaders on how to support a survivor
-                </TickItem>
+                <TickItem>{t("community.point1")}</TickItem>
+                <TickItem>{t("community.point2")}</TickItem>
+                <TickItem>{t("community.point3")}</TickItem>
               </ul>
             </div>
 
@@ -545,14 +407,14 @@ export default function LandingPage() {
         <section id="features" className="py-16">
           <div className="mx-auto max-w-[1120px] px-5 text-center">
             <span className="inline-block rounded-full bg-[#f1dff0] px-3.5 py-1 text-[0.85rem] font-semibold text-[#7a2e7e]">
-              Built for Ethiopia
+              {t("features.pill")}
             </span>
             <h2 className="mt-2 text-[clamp(1.6rem,3.6vw,2.2rem)] font-bold leading-[1.2] text-[#2b1a2e]">
-              Everything you need to learn and get help
+              {t("features.title")}
             </h2>
 
             <div className="mt-8 grid grid-cols-1 gap-4 text-left sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURE_CARDS.map((feat) => (
+              {translatedFeatures.map((feat) => (
                 <div
                   key={feat.title}
                   className="rounded-[20px] border border-[#ead8e8] bg-white p-5"
@@ -574,34 +436,20 @@ export default function LandingPage() {
             <div className="grid items-center gap-10 rounded-[24px] border-2 border-[#f1dff0] bg-white p-7 sm:p-9 md:grid-cols-2">
               <div>
                 <span className="inline-block rounded-full bg-[#f1dff0] px-3.5 py-1 text-[0.85rem] font-semibold text-[#7a2e7e]">
-                  Our promise
+                  {t("safety.pill")}
                 </span>
                 <h2 className="mt-2 text-[clamp(1.6rem,3.6vw,2.2rem)] font-bold leading-[1.2] text-[#2b1a2e]">
-                  Your safety comes first
+                  {t("safety.title")}
                 </h2>
                 <p className="mt-2 max-w-[34em] text-[1.15rem] leading-relaxed text-[#6a566d]">
-                  No one should be put at risk for learning or asking for help.
+                  {t("safety.subtitle")}
                 </p>
 
                 <ul className="mt-4 list-none space-y-1 p-0">
-                  <TickItem>
-                    <b>Quick exit:</b> one button, or press Esc twice, hides this site instantly
-                  </TickItem>
-                  <TickItem>
-                    <b>Guest mode:</b> learn with no ID and no name
-                  </TickItem>
-                  <TickItem>
-                    <b>Hashed identity:</b> IDs are scrambled and never shown
-                  </TickItem>
-                  <TickItem>
-                    <b>You choose your helper:</b> not your family by default
-                  </TickItem>
-                  <TickItem>
-                    <b>No-trace reflections:</b> what you write is not stored on a server
-                  </TickItem>
-                  <TickItem>
-                    <b>Parents see progress only,</b> never private reflections or alerts
-                  </TickItem>
+                  <TickItem>{t("safety.p1")}</TickItem>
+                  <TickItem>{t("safety.p2")}</TickItem>
+                  <TickItem>{t("safety.p3")}</TickItem>
+                  <TickItem>{t("safety.p4")}</TickItem>
                 </ul>
               </div>
 
@@ -620,29 +468,17 @@ export default function LandingPage() {
         <section id="how" className="py-16">
           <div className="mx-auto max-w-[1120px] px-5 text-center">
             <span className="inline-block rounded-full bg-[#f1dff0] px-3.5 py-1 text-[0.85rem] font-semibold text-[#7a2e7e]">
-              Simple to start
+              {t("how.pill")}
             </span>
             <h2 className="mt-2 text-[clamp(1.6rem,3.6vw,2.2rem)] font-bold leading-[1.2] text-[#2b1a2e]">
-              How it works
+              {t("how.title")}
             </h2>
 
             <div className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
               {[
-                {
-                  num: "1",
-                  title: "Choose your path",
-                  body: "Pick your age group, or let a parent set up each child with their own password.",
-                },
-                {
-                  num: "2",
-                  title: "Learn through stories",
-                  body: "Short lessons, quizzes and games, in your language, with law explained simply.",
-                },
-                {
-                  num: "3",
-                  title: "Get help when needed",
-                  body: "Ask the assistant, find where to report, or reach a helper you trust.",
-                },
+                { num: "1", title: t("how.s1Title"), body: t("how.s1Desc") },
+                { num: "2", title: t("how.s2Title"), body: t("how.s2Desc") },
+                { num: "3", title: t("how.s3Title"), body: t("how.s3Desc") },
               ].map((step) => (
                 <div key={step.num} className="p-3 text-center">
                   <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-[#7a2e7e] text-lg font-extrabold text-white">
@@ -657,16 +493,22 @@ export default function LandingPage() {
             </div>
 
             <div
-              aria-label="Languages"
+              aria-label={tCommon("languageLabel")}
               className="mt-6 flex flex-wrap justify-center gap-2.5"
             >
-              {["Afaan Oromoo", "አማርኛ", "Qafar af", "Soomaali", "ትግርኛ", "English"].map((l) => (
-                <span
-                  key={l}
-                  className="rounded-full border border-[#ead8e8] bg-white px-5 py-2 text-[0.95rem] font-semibold text-[#2b1a2e]"
+              {LOCALE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.code}
+                  type="button"
+                  onClick={() => setLocale(opt.code)}
+                  className={`rounded-full border px-5 py-2 text-[0.95rem] font-semibold transition-colors ${
+                    locale === opt.code
+                      ? "border-[#7a2e7e] bg-[#7a2e7e] text-white"
+                      : "border-[#ead8e8] bg-white text-[#2b1a2e] hover:border-[#7a2e7e]"
+                  }`}
                 >
-                  {l}
-                </span>
+                  {opt.nativeName}
+                </button>
               ))}
             </div>
           </div>
@@ -683,17 +525,16 @@ export default function LandingPage() {
               />
             </div>
             <h2 className="text-[clamp(1.6rem,3.6vw,2.2rem)] font-bold leading-[1.2]">
-              You are not alone. Take the first step.
+              {t("finalCta.title")}
             </h2>
             <p className="mx-auto mb-5 mt-2 max-w-[34em] text-[1.05rem] opacity-95">
-              Free for everyone. If you are in danger right now, go to a safe place and contact the
-              police or an adult you trust.
+              {t("finalCta.subtitle")}
             </p>
             <Link
               href="/login"
               className="inline-block rounded-xl bg-white px-7 py-3.5 text-[1.05rem] font-bold text-[#7a2e7e] no-underline transition-opacity hover:opacity-95"
             >
-              Start learning
+              {t("finalCta.button")}
             </Link>
           </div>
         </section>
@@ -706,42 +547,42 @@ export default function LandingPage() {
             <div>
               <h3 className="text-base font-bold text-white">እሷስ</h3>
               <p className="mt-2 text-sm leading-relaxed text-[#e9dcea]/90">
-                Learning about gender-based violence, rights and the law for Ethiopia.
+                {t("footer.about")}
               </p>
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Explore</h3>
+              <h3 className="text-base font-bold text-white">{t("footer.explore")}</h3>
               <div className="mt-2 flex flex-col gap-1 text-sm">
                 <a href="#paths" className="text-[#e6c6e4] no-underline hover:underline">
-                  Learning paths
+                  {t("nav.paths")}
                 </a>
                 <a href="#features" className="text-[#e6c6e4] no-underline hover:underline">
-                  Features
+                  {t("nav.features")}
                 </a>
                 <a href="#safety" className="text-[#e6c6e4] no-underline hover:underline">
-                  Your safety
+                  {t("nav.safety")}
                 </a>
                 <a href="#how" className="text-[#e6c6e4] no-underline hover:underline">
-                  How it works
+                  {t("nav.how")}
                 </a>
               </div>
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Need help now?</h3>
+              <h3 className="text-base font-bold text-white">{t("footer.helpTitle")}</h3>
               <p className="mt-2 text-sm leading-relaxed text-[#e9dcea]/90">
-                Go to a safe place and contact the police, a health centre or a trusted adult.
-                Verified local helplines will be listed here.
+                {t("footer.helpText")}
               </p>
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Accessibility</h3>
+              <h3 className="text-base font-bold text-white">{t("footer.a11yTitle")}</h3>
               <p className="mt-2 text-sm leading-relaxed text-[#e9dcea]/90">
-                Screen-reader and keyboard friendly, captions, read-aloud, high contrast and large
-                text.
+                {t("footer.a11yText")}
               </p>
             </div>
           </div>
-
+          <p className="mt-8 border-t border-white/10 pt-4 text-xs text-[#e9dcea]/75">
+            {t("footer.disclaimer")}
+          </p>
         </div>
       </footer>
 

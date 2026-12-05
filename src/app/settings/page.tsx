@@ -3,14 +3,18 @@
 import React from "react";
 import Link from "next/link";
 import { Moon, Sun, Wifi, WifiOff, RotateCcw, Accessibility, ArrowRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
 import { AgeGroup } from "@/types/dashboard";
+import { LanguageSelector } from "@/components/layout/LanguageSelector";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 
 export default function SettingsPage() {
+  const tSupport = useTranslations("support");
+  const tCommon = useTranslations("common");
   const {
     ageGroup,
     setAgeGroup,
@@ -25,11 +29,20 @@ export default function SettingsPage() {
   return (
     <div className="max-w-3xl space-y-6 pb-8">
       <div>
-        <h2 className="font-display text-2xl font-bold tracking-tight">Settings &amp; Privacy</h2>
+        <h2 className="font-display text-2xl font-bold tracking-tight">{tSupport("settingsTitle")}</h2>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Manage your active age profile, theme, and offline simulation.
+          {tSupport("settingsSubtitle")}
         </p>
       </div>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">{tCommon("languageLabel")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <LanguageSelector variant="cards" />
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader className="pb-3">

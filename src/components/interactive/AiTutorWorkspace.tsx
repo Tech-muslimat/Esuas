@@ -12,13 +12,15 @@ import {
   Loader2,
   Sparkles,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
-import { SUPPORTED_LANGUAGES } from "@/lib/i18n";
-import { ragEngine } from "@/lib/rag/retriever";
 import { startWavRecording, WavRecorderSession } from "@/lib/audio-recorder";
+import { TUTOR_SAMPLE_PROMPTS } from "@/lib/rag/multilingual-kb";
+import { ragEngine } from "@/lib/rag/retriever";
 import { speakTutorText, stopSpeaking } from "@/lib/speech";
 import { SupportedLanguage } from "@/types/dashboard";
+import { LanguageSelector } from "@/components/layout/LanguageSelector";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,12 +34,14 @@ export function AiTutorWorkspace({
   initialLessonTitle,
   compact = false,
 }: AiTutorWorkspaceProps) {
+  const t = useTranslations("aiTutor");
+  const tLearning = useTranslations("learning");
   const {
     profile,
     ageGroup,
     isOnline,
     accessibility,
-    updateAccessibility,
+    locale,
     tutorMessages,
     isTutorResponding,
     sendTutorMessage,
@@ -58,9 +62,10 @@ export function AiTutorWorkspace({
   const [isRecording, setIsRecording] = useState(false);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
-  const [localizedPrompts, setLocalizedPrompts] = useState<string[]>(
-    profile.tutorSamplePrompts
-  );
+
+  const basePrompts =
+    TUTOR_SAMPLE_PROMPTS[locale]?.[ageGroup] ?? profile.tutorSamplePrompts;
+  const [localizedPrompts, setLocalizedPrompts] = useState<string[]>(basePrompts);
   const [localizedWelcomeText, setLocalizedWelcomeText] = useState<string | null>(
     null
   );
@@ -92,15 +97,22 @@ export function AiTutorWorkspace({
 
   // Translate welcome greeting + quick sample prompts when a non-English language is selected
   useEffect(() => {
-    setLocalizedPrompts(profile.tutorSamplePrompts);
+    setLocalizedPrompts(basePrompts);
     setLocalizedWelcomeText(null);
     if (!isOnline || !hasabConfigured || accessibility.language === "English") {
       return;
     }
 
-    const textsToTranslate = firstWelcomeText
-      ? [...profile.tutorSamplePrompts, firstWelcomeText]
-      : profile.tutorSamplePrompts;
+    const hasLocalizedStaticPrompts = Boolean(TUTOR_SAMPLE_PROMPTS[locale]?.[ageGroup]);
+    const textsToTranslate = hasLocalizedStaticPrompts
+      ? firstWelcomeText
+        ? [firstWelcomeText]
+        : []
+      : firstWelcomeText
+      ? [...basePrompts, firstWelcomeText]
+      : basePrompts;
+
+    if (textsToTranslate.length === 0) return;
 
     let cancelled = false;
     fetch("/api/hasab/translate", {
@@ -115,16 +127,22 @@ export function AiTutorWorkspace({
       .then((res) => (res.ok ? res.json() : null))
       .then((data: { translations?: string[] } | null) => {
         if (cancelled || !data?.translations) return;
-        const promptCount = profile.tutorSamplePrompts.length;
-        if (data.translations.length >= promptCount) {
-          setLocalizedPrompts(data.translations.slice(0, promptCount));
-        }
-        if (firstWelcomeText && data.translations[promptCount]) {
-          setLocalizedWelcomeText(data.translations[promptCount]);
+        if (hasLocalizedStaticPrompts) {
+          if (firstWelcomeText && data.translations[0]) {
+            setLocalizedWelcomeText(data.translations[0]);
+          }
+        } else {
+          const promptCount = basePrompts.length;
+          if (data.translations.length >= promptCount) {
+            setLocalizedPrompts(data.translations.slice(0, promptCount));
+          }
+          if (firstWelcomeText && data.translations[promptCount]) {
+            setLocalizedWelcomeText(data.translations[promptCount]);
+          }
         }
       })
       .catch(() => {
-        // Keep English prompts on translation failure
+        // Keep base prompts on translation failure
       });
 
     return () => {
@@ -132,11 +150,13 @@ export function AiTutorWorkspace({
     };
   }, [
     accessibility.language,
+    ageGroup,
+    basePrompts,
     firstWelcomeId,
     firstWelcomeText,
     hasabConfigured,
     isOnline,
-    profile.tutorSamplePrompts,
+    locale,
   ]);
 
   // Keep chat scrolled to latest message
@@ -282,34 +302,23 @@ export function AiTutorWorkspace({
       {/* Slim Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <select
-          aria-label="Current lesson context"
+          aria-label={t("contextLabel")}
           value={lessonContext}
           onChange={(e) => setLessonContext(e.target.value)}
           className="rounded-xl border border-input bg-background px-3 py-1.5 text-xs font-medium max-w-[230px]"
         >
-          <option value="">General {cfg.label} Topics</option>
+          <option value="">
+            {t("generalTopics")} ({cfg.label})
+          </option>
           {profile.lessons.map((l) => (
             <option key={l.id} value={l.title}>
-              Lesson: {l.title}
+              {l.title}
             </option>
           ))}
         </select>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            aria-label="Tutor language selector"
-            value={accessibility.language}
-            onChange={(e) =>
-              updateAccessibility({ language: e.target.value as SupportedLanguage })
-            }
-            className="rounded-xl border border-input bg-background px-2.5 py-1.5 text-xs font-medium"
-          >
-            {SUPPORTED_LANGUAGES.map((lang) => (
-              <option key={lang} value={lang}>
-                {lang}
-              </option>
-            ))}
-          </select>
+          <LanguageSelector variant="select" showIcon={false} />
 
           <Button
             type="button"
@@ -369,11 +378,11 @@ export function AiTutorWorkspace({
                 {msg.unavailableNotice && (
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9b311b] dark:text-[#ffb4a2]">
                     <AlertTriangle className="h-3.5 w-3.5" />
-                    Verified Source Unavailable
+                    {t("verifiedSource")}
                   </div>
                 )}
 
-                <p>{displayText}</p>
+                <p className="whitespace-pre-line">{displayText}</p>
 
                 {msg.sources && msg.sources.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
@@ -394,11 +403,11 @@ export function AiTutorWorkspace({
                 {msg.sender === "tutor" &&
                   (msg.sourceMode === "Hasab AI Multilingual" ||
                     Boolean(msg.id.startsWith("tutor-welcome-") && localizedWelcomeText)) && (
-                  <span className="inline-flex items-center gap-1 text-[10px] text-secondary font-medium">
-                    <Sparkles className="h-2.5 w-2.5" />
-                    {displayLang ?? accessibility.language}
-                  </span>
-                )}
+                    <span className="inline-flex items-center gap-1 text-[10px] text-secondary font-medium">
+                      <Sparkles className="h-2.5 w-2.5" />
+                      {displayLang ?? accessibility.language}
+                    </span>
+                  )}
                 {msg.sender === "tutor" && (
                   <button
                     type="button"
@@ -411,7 +420,7 @@ export function AiTutorWorkspace({
                       </>
                     ) : (
                       <>
-                        <Volume2 className="h-3 w-3" /> Listen
+                        <Volume2 className="h-3 w-3" /> {tLearning("readAloud")}
                       </>
                     )}
                   </button>
@@ -491,11 +500,11 @@ export function AiTutorWorkspace({
           variant={isRecording ? "destructive" : "outline"}
           onClick={handleMicToggle}
           disabled={isTutorResponding || isTranscribing}
-          aria-label={isRecording ? "Stop recording" : "Speak your question"}
+          aria-label={isRecording ? "Stop recording" : t("voiceInput")}
           title={
             isRecording
               ? "Click to stop and send"
-              : `Speak in ${accessibility.language}`
+              : `${t("voiceInput")} (${accessibility.language})`
           }
         >
           {isRecording ? (
@@ -511,12 +520,16 @@ export function AiTutorWorkspace({
           disabled={isTutorResponding || isTranscribing}
           placeholder={
             isRecording
-              ? `Recording in ${accessibility.language}... click mic to send`
-              : `Ask ${profile.mascotName} in ${accessibility.language}...`
+              ? `Recording in ${accessibility.language}... click Stop & Send`
+              : t("placeholder")
           }
         />
 
-        <Button type="submit" disabled={!draft.trim() || isTutorResponding || isTranscribing}>
+        <Button
+          type="submit"
+          aria-label={t("send")}
+          disabled={!draft.trim() || isTutorResponding || isTranscribing}
+        >
           {isTutorResponding ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
@@ -531,7 +544,7 @@ export function AiTutorWorkspace({
           : ragEngine.isLocalOfflineModelIntegrated
           ? "Local offline RAG active."
           : isOnline
-          ? "Simulated demo preview (add HASAB_API_KEY in .env.local to enable live Hasab AI voice & translation) • Private to your profile."
+          ? t("prototypeNotice")
           : "Simulated offline knowledge preview • Private to your profile."}
       </p>
     </div>

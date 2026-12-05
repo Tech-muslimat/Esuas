@@ -18,6 +18,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     normalizedPath === "/" ||
     normalizedPath === "/login" ||
     normalizedPath === "/register";
+  const isAdminRoute =
+    normalizedPath === "/admin" || normalizedPath.startsWith("/admin/");
 
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
@@ -41,12 +43,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (!isPublicRoute && isLoggedOut) {
+    if (!isPublicRoute && !isAdminRoute && isLoggedOut) {
       router.replace("/login");
     }
-  }, [isPublicRoute, isLoggedOut, router]);
+  }, [isAdminRoute, isPublicRoute, isLoggedOut, router]);
 
-  if (isPublicRoute) {
+  if (isPublicRoute || isAdminRoute) {
     return <>{children}</>;
   }
 
