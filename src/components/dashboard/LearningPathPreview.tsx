@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Check, Lock, Play, Sparkles, ChevronRight, Info, Clock } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
@@ -12,17 +13,20 @@ import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { LessonQuizModal } from "@/components/interactive/LessonQuizModal";
 
 export function LearningPathPreview({ compact = false }: { compact?: boolean }) {
+  const router = useRouter();
   const { profile, ageGroup, activeChild } = useSafeSteps();
   const cfg = AGE_CONFIGS[ageGroup];
-  const [selectedLesson, setSelectedLesson] = useState<LessonItem | null>(null);
   const [lockedNotice, setLockedNotice] = useState<string | null>(null);
 
   const lessons = React.useMemo(() => {
     if (!compact) return profile.lessons;
-    if (ageGroup !== "child") return profile.lessons.slice(0, 4);
+    if (ageGroup !== "child") {
+      const current = profile.lessons.filter((l) => l.status === "current");
+      const others = profile.lessons.filter((l) => l.status !== "current");
+      return [...current.slice(0, 3), ...others].slice(0, 4);
+    }
 
     const shared = profile.lessons.filter(
       (l) => !l.learningPathScope || l.learningPathScope === "shared"
@@ -56,17 +60,31 @@ export function LearningPathPreview({ compact = false }: { compact?: boolean }) 
 
   const handleLessonClick = (lesson: LessonItem) => {
     if (lesson.status === "locked") {
-      const idx = profile.lessons.findIndex((l) => l.id === lesson.id);
-      const prevLesson = idx > 0 ? profile.lessons[idx - 1] : null;
+      const scopeList =
+        ageGroup === "child"
+          ? profile.lessons.filter(
+              (l) => (l.learningPathScope ?? "shared") === (lesson.learningPathScope ?? "shared")
+            )
+          : ageGroup === "adult"
+          ? profile.lessons.filter(
+              (l) => (l.adultTrackScope ?? "shared") === (lesson.adultTrackScope ?? "shared")
+            )
+          : ["teen-1", "teen-2", "teen-3", "teen-4", "teen-5"].includes(lesson.id)
+          ? profile.lessons.filter((l) =>
+              ["teen-1", "teen-2", "teen-3", "teen-4", "teen-5"].includes(l.id)
+            )
+          : profile.lessons.filter((l) => l.moduleId === lesson.moduleId);
+      const idx = scopeList.findIndex((l) => l.id === lesson.id);
+      const prevLesson = idx > 0 ? scopeList[idx - 1] : null;
       setLockedNotice(
         prevLesson
           ? `Complete "${prevLesson.title}"'s quiz to unlock "${lesson.title}".`
-          : `Complete the previous story's quiz to unlock "${lesson.title}".`
+          : `Complete the previous lesson's quiz to unlock "${lesson.title}".`
       );
       return;
     }
     setLockedNotice(null);
-    setSelectedLesson(lesson);
+    router.push(`/lessons/${lesson.id}`);
   };
 
   const renderTimelineList = (sectionLessons: LessonItem[]) => (
@@ -187,6 +205,25 @@ export function LearningPathPreview({ compact = false }: { compact?: boolean }) 
     </div>
   );
 
+  const groupedNonChildModules = React.useMemo(() => {
+    if (compact || ageGroup === "child") return [];
+    const groups: { moduleId: string; moduleTitle: string; lessons: LessonItem[] }[] = [];
+    const indexById = new Map<string, number>();
+    lessons.forEach((l) => {
+      const idx = indexById.get(l.moduleId);
+      if (idx !== undefined) {
+        groups[idx].lessons.push(l);
+      } else {
+        indexById.set(l.moduleId, groups.length);
+        groups.push({
+          moduleId: l.moduleId,
+          moduleTitle: l.moduleTitle,
+          lessons: [l],
+        });
+      }
+    });
+    return groups;
+  }, [ageGroup, compact, lessons]);
   const sharedGroupLessons =
     ageGroup === "child" && !compact
       ? lessons.filter((l) => !l.learningPathScope || l.learningPathScope === "shared")
@@ -280,19 +317,28 @@ export function LearningPathPreview({ compact = false }: { compact?: boolean }) 
                 </div>
               )}
             </div>
+          ) : !compact && groupedNonChildModules.length > 0 ? (
+            <div className="space-y-6">
+              {groupedNonChildModules.map((mod) => (
+                <div key={mod.moduleId} className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
+                    <h4 className="font-display text-sm font-bold text-foreground">
+                      {mod.moduleTitle}
+                    </h4>
+                    <span className="text-xs font-semibold text-muted-foreground">
+                      {mod.lessons.filter((l) => l.status === "completed").length}/
+                      {mod.lessons.length} done
+                    </span>
+                  </div>
+                  {renderTimelineList(mod.lessons)}
+                </div>
+              ))}
+            </div>
           ) : (
             renderTimelineList(lessons)
           )}
         </CardContent>
       </Card>
-
-      <LessonQuizModal
-        lesson={selectedLesson}
-        open={Boolean(selectedLesson)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedLesson(null);
-        }}
-      />
     </>
   );
 }

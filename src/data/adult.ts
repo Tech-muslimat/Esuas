@@ -1,4 +1,5 @@
 import { AgeGroupProfile } from "@/types/dashboard";
+import { ADULT_TRACK_LESSONS } from "./adult-tracks";
 
 export const adultProfileData: AgeGroupProfile = {
   ageGroup: "adult",
@@ -29,6 +30,7 @@ export const adultProfileData: AgeGroupProfile = {
       order: 1,
       moduleId: "adult-mod-1",
       moduleTitle: "Module 1: GBV Foundations & Ethiopian Law",
+      adultTrackScope: "shared",
       title: "Understanding GBV & Power Dynamics",
       shortDescription:
         "Examine physical, sexual, psychological, and economic forms of gender-based violence and root social norms.",
@@ -95,6 +97,7 @@ export const adultProfileData: AgeGroupProfile = {
       order: 2,
       moduleId: "adult-mod-1",
       moduleTitle: "Module 1: GBV Foundations & Ethiopian Law",
+      adultTrackScope: "shared",
       title: "Ethiopian Constitutional & Legal Protections",
       shortDescription:
         "Review Article 35 of the FDRE Constitution, Revised Family Code, and Criminal Code protections.",
@@ -148,6 +151,7 @@ export const adultProfileData: AgeGroupProfile = {
       order: 3,
       moduleId: "adult-mod-2",
       moduleTitle: "Module 2: Survivor-Centered Support & Prevention",
+      adultTrackScope: "shared",
       title: "Survivor-Centered Support & Safe Referrals",
       shortDescription:
         "Learn active listening, strict confidentiality, and trauma-informed referral practices.",
@@ -214,6 +218,7 @@ export const adultProfileData: AgeGroupProfile = {
       order: 4,
       moduleId: "adult-mod-2",
       moduleTitle: "Module 2: Survivor-Centered Support & Prevention",
+      adultTrackScope: "home-family",
       title: "Healthy Adult Partnerships & Community Prevention",
       shortDescription:
         "Strengthen mutual decision-making, respectful conflict resolution, and community norms.",
@@ -258,6 +263,7 @@ export const adultProfileData: AgeGroupProfile = {
         },
       ],
     },
+    ...ADULT_TRACK_LESSONS,
   ],
   privateReflections: [
     {

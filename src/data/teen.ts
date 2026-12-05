@@ -1,4 +1,5 @@
 import { AgeGroupProfile } from "@/types/dashboard";
+import { ETHIOPIAN_TEEN_LESSONS } from "./teen-ethiopia";
 
 export const teenProfileData: AgeGroupProfile = {
   ageGroup: "teen",
@@ -352,6 +353,7 @@ export const teenProfileData: AgeGroupProfile = {
         },
       ],
     },
+    ...ETHIOPIAN_TEEN_LESSONS,
   ],
   privateReflections: [
     {

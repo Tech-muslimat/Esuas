@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import {
   Flame,
@@ -18,9 +19,18 @@ import {
   Lock,
   CheckCircle2,
   Lightbulb,
+  MapPin,
+  GraduationCap,
+  HeartHandshake,
+  BookOpen,
 } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
-import { ChildLearningPath, LessonItem } from "@/types/dashboard";
+import { ETHIOPIAN_REGIONS } from "@/data/teen-ethiopia";
+import {
+  AdultTrack,
+  ChildLearningPath,
+  LessonItem,
+} from "@/types/dashboard";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,11 +42,11 @@ import {
   ProgressRing,
 } from "./Illustrations";
 import { LearningPathPreview } from "./LearningPathPreview";
-import { LessonQuizModal } from "@/components/interactive/LessonQuizModal";
 import { ChildProfileSwitcherBar } from "./child/ChildSharedWidgets";
 import { GirlsDashboard } from "./child/GirlsDashboard";
 import { BoysDashboard } from "./child/BoysDashboard";
 import { LegacyChildDashboard } from "./child/LegacyChildDashboard";
+import { AdultCompletionCertificateModal } from "./adult/AdultCompletionCertificateModal";
 
 /* -------------------------------------------------------------------------- */
 /* Reusable Interactive GBV Myth vs. Reality Card                             */
@@ -108,19 +118,16 @@ function MythVsRealityCard({
 /* 1. CHILDREN (5-10): Learning-Path Dispatcher (Girls / Boys / Legacy)       */
 /* -------------------------------------------------------------------------- */
 export function ChildOverview() {
+  const router = useRouter();
   const {
     profile,
     activeChild,
     managedChildren,
+    childCandySummary,
     selectActiveChild,
     setChildLearningPath,
     chooseLegacyChildPath,
   } = useSafeSteps();
-  const [selectedLesson, setSelectedLesson] = useState<LessonItem | null>(null);
-
-  useEffect(() => {
-    setSelectedLesson(null);
-  }, [activeChild?.id]);
 
   const childName = activeChild?.nickname ?? profile.learnerFirstName;
   const learningPath = activeChild?.learningPath;
@@ -134,13 +141,16 @@ export function ChildOverview() {
     }
   };
 
+  const handleOpenLessonPage = (lesson: LessonItem) => {
+    router.push(`/lessons/${lesson.id}`);
+  };
+
   return (
     <div className="space-y-6">
       <ChildProfileSwitcherBar
         managedChildren={managedChildren}
         activeChildId={activeChild?.id ?? null}
         onSelectChild={(childId) => {
-          setSelectedLesson(null);
           selectActiveChild(childId);
         }}
       />
@@ -150,52 +160,70 @@ export function ChildOverview() {
           key={`girls-${childKey}`}
           profile={profile}
           childName={childName}
-          onSelectLesson={setSelectedLesson}
+          candySummary={childCandySummary}
+          onSelectLesson={handleOpenLessonPage}
         />
       ) : learningPath === "boys" ? (
         <BoysDashboard
           key={`boys-${childKey}`}
           profile={profile}
           childName={childName}
-          onSelectLesson={setSelectedLesson}
+          candySummary={childCandySummary}
+          onSelectLesson={handleOpenLessonPage}
         />
       ) : (
         <LegacyChildDashboard
           key={`legacy-${childKey}`}
           profile={profile}
           childName={childName}
+          candySummary={childCandySummary}
           onChoosePath={handleAssignChildPath}
-          onSelectLesson={setSelectedLesson}
+          onSelectLesson={handleOpenLessonPage}
         />
       )}
-
-      <LessonQuizModal
-        lesson={selectedLesson}
-        open={Boolean(selectedLesson)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedLesson(null);
-        }}
-      />
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* 2. TEENAGERS (11-17): Premium GBV & Respect Prevention Workspace           */
+/* 2. TEENAGERS (11-17): Ethiopian Know Your Rights & Safety Workspace        */
 /* -------------------------------------------------------------------------- */
 export function TeenOverview() {
-  const { profile, togglePostReaction } = useSafeSteps();
-  const [lessonOpen, setLessonOpen] = useState(false);
+  const router = useRouter();
+  const {
+    profile,
+    selectedTeenRegion,
+    setSelectedTeenRegion,
+    togglePostReaction,
+  } = useSafeSteps();
   const [rightTab, setRightTab] = useState<"community" | "badges">("community");
 
   const currentLesson =
     profile.lessons.find((l) => l.status === "current") ??
     profile.lessons[profile.lessons.length - 1];
+  const completedCount = profile.lessons.filter((l) => l.status === "completed").length;
   const overallPct = Math.round(
-    profile.lessons.reduce((sum, l) => sum + l.progressPercent, 0) /
-      Math.max(1, profile.lessons.length)
+    (completedCount / Math.max(1, profile.lessons.length)) * 100
   );
   const topPost = profile.communityPosts.find((p) => p.moderationStatus === "approved");
+
+  const teenModules = useMemo(() => {
+    const groups: { moduleId: string; moduleTitle: string; lessons: LessonItem[] }[] = [];
+    const indexById = new Map<string, number>();
+    profile.lessons.forEach((l) => {
+      const idx = indexById.get(l.moduleId);
+      if (idx !== undefined) {
+        groups[idx].lessons.push(l);
+      } else {
+        indexById.set(l.moduleId, groups.length);
+        groups.push({ moduleId: l.moduleId, moduleTitle: l.moduleTitle, lessons: [l] });
+      }
+    });
+    return groups;
+  }, [profile.lessons]);
+
+  const activeRegionMeta =
+    ETHIOPIAN_REGIONS.find((r) => r.id === selectedTeenRegion) ?? ETHIOPIAN_REGIONS[0];
 
   return (
     <div className="space-y-6">
@@ -211,7 +239,7 @@ export function TeenOverview() {
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1">
                 <ShieldCheck className="h-3.5 w-3.5 text-[#a7f3f8]" />
-                GBV Prevention &amp; Healthy Boundaries
+                Know Your Rights • Private Teen Space
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-eswas-coral/25 border border-[#ffb4a2]/35 px-3 py-1 text-[#ffe2da]">
                 <Flame className="h-3.5 w-3.5 text-[#ffb4a2]" />
@@ -219,13 +247,17 @@ export function TeenOverview() {
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1">
                 <Sparkles className="h-3.5 w-3.5 text-[#ffd5ca]" />
-                {profile.xpTotal} XP • Level {profile.level}
+                {completedCount}/{profile.lessons.length} Lessons • {profile.xpTotal} XP
               </span>
             </div>
 
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
               Your journey toward knowledge and safety starts here.
             </h2>
+            <p className="text-xs sm:text-sm text-white/85">
+              Private reflections, activity choices, and learning progress stay strictly private on
+              your profile—never shared in Parent View.
+            </p>
 
             <div className="max-w-xs space-y-1">
               <div className="flex justify-between text-[11px] text-white/80">
@@ -253,6 +285,41 @@ export function TeenOverview() {
         </div>
       </motion.div>
 
+      {/* Regional Context Selector */}
+      <Card className="border-border bg-card shadow-soft">
+        <CardContent className="p-4 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-foreground">
+              <MapPin className="h-4 w-4 text-secondary" />
+              <span>Regional Story Adaptation Lens (Draft):</span>
+            </div>
+            <span className="text-[11px] text-muted-foreground">
+              Fictional local names &amp; settings — native validation pending
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select Ethiopian region">
+            {ETHIOPIAN_REGIONS.map((reg) => {
+              const active = selectedTeenRegion === reg.id;
+              return (
+                <button
+                  key={reg.id}
+                  type="button"
+                  onClick={() => setSelectedTeenRegion(reg.id)}
+                  className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? "border-secondary bg-eswas-tealTint text-eswas-teal"
+                      : "border-border bg-background text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {reg.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="text-xs text-muted-foreground">{activeRegionMeta.contextHint}</p>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-6">
           <Card className="border-primary/20 shadow-card overflow-hidden">
@@ -273,15 +340,79 @@ export function TeenOverview() {
                 <div className="pt-1 flex flex-wrap items-center gap-2.5">
                   <Button
                     className="shadow-[0_3px_0_0_rgba(122,46,126,0.35)]"
-                    onClick={() => setLessonOpen(true)}
+                    onClick={() => router.push(`/lessons/${currentLesson.id}`)}
                   >
                     <Play className="h-4 w-4 fill-current" />
                     Continue Learning
                   </Button>
-                  <Button variant="outline" size="sm" asChild>
-                    <Link href={`/lessons/${currentLesson.id}`}>Open Full Lesson</Link>
-                  </Button>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Organized Ethiopian Teen Curriculum Modules */}
+          <Card className="border-border shadow-soft">
+            <CardContent className="p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                    Ethiopian Teen Curriculum
+                  </p>
+                  <h3 className="font-display text-lg font-bold">
+                    Learning Modules ({teenModules.length})
+                  </h3>
+                </div>
+                <Button size="sm" variant="outline" asChild>
+                  <Link href="/learning-path">
+                    All {profile.lessons.length} Lessons <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {teenModules.map((mod) => {
+                  const doneInMod = mod.lessons.filter(
+                    (l) => l.status === "completed"
+                  ).length;
+                  const nextPlayable =
+                    mod.lessons.find((l) => l.status === "current") ??
+                    mod.lessons.find((l) => l.status === "completed") ??
+                    mod.lessons[0];
+                  return (
+                    <div
+                      key={mod.moduleId}
+                      className="rounded-2xl border border-border bg-muted/20 p-3.5 flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-bold text-secondary">
+                            {doneInMod}/{mod.lessons.length} done
+                          </span>
+                          {mod.lessons.some((l) => l.verificationNote) && (
+                            <span className="text-[10px] rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">
+                              Pending Legal Review
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-display text-sm font-bold text-foreground leading-snug">
+                          {mod.moduleTitle}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={nextPlayable.status === "current" ? "default" : "outline"}
+                        className="w-full"
+                        onClick={() => router.push(`/lessons/${nextPlayable.id}`)}
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        {nextPlayable.status === "current"
+                          ? "Open Next Lesson"
+                          : "Review Module"}
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -302,7 +433,8 @@ export function TeenOverview() {
                   Meet Your Learning Companion
                 </h3>
                 <p className="text-xs text-muted-foreground">
-                  Ask {profile.mascotName} about consent, online coercion, or helping a friend.
+                  Ask {profile.mascotName} about consent, early marriage rights, digital threats, or
+                  helping a friend.
                 </p>
                 <div className="flex gap-2 pt-0.5">
                   <Button size="sm" asChild>
@@ -368,10 +500,14 @@ export function TeenOverview() {
                       type="button"
                       onClick={() => togglePostReaction(topPost.id)}
                       className={`inline-flex items-center gap-1 ${
-                        topPost.userReacted ? "text-eswas-coral font-semibold" : "text-muted-foreground"
+                        topPost.userReacted
+                          ? "text-eswas-coral font-semibold"
+                          : "text-muted-foreground"
                       }`}
                     >
-                      <Heart className={`h-3.5 w-3.5 ${topPost.userReacted ? "fill-current" : ""}`} />
+                      <Heart
+                        className={`h-3.5 w-3.5 ${topPost.userReacted ? "fill-current" : ""}`}
+                      />
                       {topPost.reactions}
                     </button>
                     <Link href="/community" className="font-semibold text-primary hover:underline">
@@ -418,55 +554,166 @@ export function TeenOverview() {
           </Card>
         </div>
       </div>
-
-      <LessonQuizModal
-        lesson={currentLesson}
-        open={lessonOpen}
-        onOpenChange={setLessonOpen}
-      />
     </div>
   );
 }
 
 /* -------------------------------------------------------------------------- */
-/* 3. ADULTS (18+): Premium GBV Awareness, Legal Rights & Advocacy Workspace  */
+/* 3. ADULTS (18+): Differentiated Campus & Work / Home & Family Workspaces   */
 /* -------------------------------------------------------------------------- */
 export function AdultOverview() {
-  const { profile } = useSafeSteps();
-  const [lessonOpen, setLessonOpen] = useState(false);
+  const router = useRouter();
+  const { profile, adultTrack, selectAdultTrack } = useSafeSteps();
+  const [certOpen, setCertOpen] = useState(false);
+
+  const effectiveTrack: AdultTrack = adultTrack ?? "campus-work";
+  const isCampusWork = effectiveTrack === "campus-work";
 
   const currentLesson =
+    profile.lessons.find((l) => l.status === "current" && l.adultTrackScope === effectiveTrack) ??
     profile.lessons.find((l) => l.status === "current") ??
     profile.lessons[profile.lessons.length - 1];
   const completed = profile.lessons.filter((l) => l.status === "completed").length;
   const overallPct = Math.round(
-    profile.lessons.reduce((sum, l) => sum + l.progressPercent, 0) /
-      Math.max(1, profile.lessons.length)
+    (completed / Math.max(1, profile.lessons.length)) * 100
   );
+
+  const trackModules = useMemo(() => {
+    const groups: { moduleId: string; moduleTitle: string; lessons: LessonItem[] }[] = [];
+    const indexById = new Map<string, number>();
+    profile.lessons.forEach((l) => {
+      const idx = indexById.get(l.moduleId);
+      if (idx !== undefined) {
+        groups[idx].lessons.push(l);
+      } else {
+        indexById.set(l.moduleId, groups.length);
+        groups.push({ moduleId: l.moduleId, moduleTitle: l.moduleTitle, lessons: [l] });
+      }
+    });
+    return groups;
+  }, [profile.lessons]);
+
+  const pillars = isCampusWork
+    ? [
+        {
+          title: "University & Grades",
+          desc: "Sex-for-grades coercion & campus power abuse",
+        },
+        {
+          title: "Workplace & Housing",
+          desc: "Hiring/promotion harassment & landlord pressure",
+        },
+        {
+          title: "Migration & Domestic Work",
+          desc: "Fake overseas jobs, brokers & document control",
+        },
+        {
+          title: "Rights & Boundaries",
+          desc: "Documentation, consent & confidential reporting",
+        },
+      ]
+    : [
+        {
+          title: "Marriage & Equality",
+          desc: "Shared financial voice, communication & boundaries",
+        },
+        {
+          title: "Domestic Safety",
+          desc: "Recognizing coercive control & Article 564 safeguards",
+        },
+        {
+          title: "Child & HTP Prevention",
+          desc: "Stopping FGM, early marriage & compound grooming",
+        },
+        {
+          title: "Disclosure & Mediation",
+          desc: "Supporting disclosures & survivor-safe elder roles",
+        },
+      ];
 
   return (
     <div className="space-y-6">
-      {/* Executive GBV Prevention & Legal Literacy Hero */}
-      <div className="relative overflow-hidden rounded-xl border border-eswas-plum/40 bg-gradient-to-r from-eswas-ink via-[#5d2061] to-eswas-teal p-6 sm:p-8 text-white shadow-xl">
-        <div className="pointer-events-none absolute right-0 top-0 h-48 w-72 bg-eswas-teal/20 blur-3xl" />
+      {/* Track Switcher Bar (Keeps Campus & Work and Home & Family strictly isolated) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+        <div className="text-xs">
+          <span className="font-bold text-foreground">
+            {adultTrack ? "Active Adult Track:" : "Select Your Adult Track:"}
+          </span>{" "}
+          <span className="text-muted-foreground">
+            {isCampusWork
+              ? "Campus and Work (18+ · unmarried)"
+              : "Home and Family (18+ · married)"}
+          </span>
+        </div>
+        <div className="inline-flex rounded-xl border border-border bg-muted p-1 gap-1">
+          <button
+            type="button"
+            onClick={() => selectAdultTrack("campus-work")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              isCampusWork
+                ? "bg-secondary text-white shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <GraduationCap className="h-3.5 w-3.5" />
+            Campus &amp; Work
+          </button>
+          <button
+            type="button"
+            onClick={() => selectAdultTrack("home-family")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              !isCampusWork
+                ? "bg-primary text-white shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            <HeartHandshake className="h-3.5 w-3.5" />
+            Home &amp; Family
+          </button>
+        </div>
+      </div>
+
+      {/* Mature Executive Hero Differentiated by Track */}
+      <div
+        className={`relative overflow-hidden rounded-xl border p-6 sm:p-8 text-white shadow-xl ${
+          isCampusWork
+            ? "border-eswas-teal/40 bg-gradient-to-r from-[#1f2937] via-[#0e4d59] to-eswas-teal"
+            : "border-eswas-plum/40 bg-gradient-to-r from-eswas-ink via-[#5d2061] to-[#873b78]"
+        }`}
+      >
+        <div className="pointer-events-none absolute right-0 top-0 h-48 w-72 bg-white/10 blur-3xl" />
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
             <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#a7f3f8]">
               <ShieldCheck className="h-4 w-4" />
-              GBV Prevention, Ethiopian Law &amp; Community Advocacy
+              {isCampusWork
+                ? "Campus & Work • University, Employment, Housing & Safe Migration"
+                : "Home & Family • Marriage Equity, Child Protection & Survivor Support"}
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
-              Your journey toward knowledge and safety starts here.
+              {isCampusWork
+                ? "Practical Dignity & Safety in University, Work & Housing"
+                : "Strengthening Respect, Child Safety & Survivor-Centered Homes"}
             </h2>
-            <p className="text-sm text-white/80">
-              {completed} of {profile.lessons.length} modules completed • {profile.streakDays}-day
-              consistency
+            <p className="text-sm text-white/85">
+              {completed} of {profile.lessons.length} track lessons completed •{" "}
+              {profile.streakDays}-day consistency • {profile.xpTotal} XP
             </p>
           </div>
 
-          <div className="flex items-center gap-4 shrink-0">
-            <ProgressRing value={overallPct} label="Mastery" />
-            <Button variant="secondary" size="lg" asChild className="rounded-xl">
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <ProgressRing value={overallPct} label="Track" />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="rounded-xl bg-white/15 border-white/30 text-white hover:bg-white/25"
+              onClick={() => setCertOpen(true)}
+            >
+              <Award className="h-4 w-4" />
+              Milestone Record
+            </Button>
+            <Button variant="secondary" size="sm" asChild className="rounded-xl">
               <Link href="/rights-laws">
                 <Scale className="h-4 w-4" />
                 Rights &amp; Laws
@@ -476,14 +723,9 @@ export function AdultOverview() {
         </div>
       </div>
 
-      {/* Compact GBV Recognition Pillars Strip */}
+      {/* Compact Track Focus Pillars */}
       <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
-        {[
-          { title: "Physical & Sexual", desc: "Criminal Code Art. 564 protections" },
-          { title: "Psychological", desc: "Intimidation, isolation & verbal harm" },
-          { title: "Economic Control", desc: "Withholding income or blocking work" },
-          { title: "Harmful Practices", desc: "Early marriage & FGM prohibited by law" },
-        ].map((item) => (
+        {pillars.map((item) => (
           <div
             key={item.title}
             className="rounded-xl border border-border/80 bg-card p-3.5 shadow-sm"
@@ -496,33 +738,91 @@ export function AdultOverview() {
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-6">
-          <Card className="rounded-xl shadow-card overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
-            <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-              <LessonIllustration type={currentLesson.illustrationType} />
-              <div className="flex-1 space-y-3">
-                <div className="flex items-center justify-between">
-                  <Badge variant="outline">{currentLesson.moduleTag}</Badge>
-                  <span className="text-xs text-muted-foreground">
-                    {currentLesson.durationMinutes} min • {currentLesson.progressPercent}%
-                  </span>
+          {currentLesson && (
+            <Card className="rounded-xl shadow-card overflow-hidden">
+              <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
+              <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                <LessonIllustration type={currentLesson.illustrationType} />
+                <div className="flex-1 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <Badge variant="outline">{currentLesson.moduleTag}</Badge>
+                    <span className="text-xs text-muted-foreground">
+                      {currentLesson.durationMinutes} min • {currentLesson.progressPercent}%
+                    </span>
+                  </div>
+                  <div>
+                    <h3 className="font-display text-xl font-bold">{currentLesson.title}</h3>
+                    <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+                      {currentLesson.shortDescription}
+                    </p>
+                  </div>
+                  <Progress value={currentLesson.progressPercent} className="h-2" />
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Button
+                      onClick={() => router.push(`/lessons/${currentLesson.id}`)}
+                      className="rounded-xl"
+                    >
+                      Continue Module
+                      <ArrowRight className="h-4 w-4" />
+                    </Button>
+                    <Button variant="outline" asChild className="rounded-xl">
+                      <Link href="/learning-path">Full Track Curriculum</Link>
+                    </Button>
+                  </div>
                 </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Track-Filtered Modules Breakdown */}
+          <Card className="rounded-xl shadow-soft">
+            <CardContent className="p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display text-xl font-bold">{currentLesson.title}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                    {currentLesson.shortDescription}
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                    {isCampusWork ? "Campus & Work Modules" : "Home & Family Modules"}
                   </p>
+                  <h3 className="font-display text-base font-bold">
+                    Structured Curriculum Modules
+                  </h3>
                 </div>
-                <Progress value={currentLesson.progressPercent} className="h-2" />
-                <div className="flex items-center gap-2.5">
-                  <Button onClick={() => setLessonOpen(true)} className="rounded-xl">
-                    Continue Module
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                  <Button variant="outline" asChild className="rounded-xl">
-                    <Link href="/learning-path">Full Curriculum</Link>
-                  </Button>
-                </div>
+                <BookOpen className="h-4 w-4 text-muted-foreground" />
+              </div>
+
+              <div className="space-y-3">
+                {trackModules.map((mod) => {
+                  const doneInMod = mod.lessons.filter(
+                    (l) => l.status === "completed"
+                  ).length;
+                  const nextPlayable =
+                    mod.lessons.find((l) => l.status === "current") ??
+                    mod.lessons.find((l) => l.status === "completed") ??
+                    mod.lessons[0];
+                  return (
+                    <div
+                      key={mod.moduleId}
+                      className="rounded-xl border border-border bg-muted/20 p-4 flex flex-wrap items-center justify-between gap-3"
+                    >
+                      <div className="min-w-0 space-y-1 flex-1">
+                        <p className="font-display text-sm font-bold text-foreground">
+                          {mod.moduleTitle}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {doneInMod} of {mod.lessons.length} lessons completed
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={nextPlayable.status === "current" ? "default" : "outline"}
+                        className="rounded-xl"
+                        onClick={() => router.push(`/lessons/${nextPlayable.id}`)}
+                      >
+                        {nextPlayable.status === "current" ? "Open Next" : "Review"}
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
             </CardContent>
           </Card>
@@ -533,9 +833,17 @@ export function AdultOverview() {
         <div className="lg:col-span-5 space-y-5">
           <MythVsRealityCard
             mature
-            statement="Withholding a partner's wages or forbidding employment is a recognized form of gender-based violence."
-            isFact
-            explanation="Reality: Economic abuse restricts financial autonomy and traps individuals in unsafe situations—making economic empowerment essential to GBV prevention."
+            statement={
+              isCampusWork
+                ? "Accepting an overseas domestic or hospitality job where the recruiter holds your passport is normal safety practice."
+                : "Withholding a partner's wages or forbidding employment is a recognized form of gender-based violence."
+            }
+            isFact={!isCampusWork}
+            explanation={
+              isCampusWork
+                ? "Myth: Document confiscation and blocking family communication are core indicators of labor exploitation and trafficking."
+                : "Reality: Economic abuse restricts financial autonomy and traps individuals in unsafe situations—making economic empowerment essential to GBV prevention."
+            }
           />
 
           <Card className="rounded-xl shadow-soft">
@@ -545,6 +853,16 @@ export function AdultOverview() {
               </p>
               <div className="space-y-2.5">
                 {[
+                  ...(!isCampusWork
+                    ? [
+                        {
+                          href: "/parent-educator",
+                          title: "Family Club Parent View",
+                          sub: "Manage Little Learners profiles & family safety PINs",
+                          icon: ShieldCheck,
+                        },
+                      ]
+                    : []),
                   {
                     href: "/ai-tutor",
                     title: `Ask ${profile.mascotName} (Legal & Referral Guide)`,
@@ -587,13 +905,43 @@ export function AdultOverview() {
               </div>
             </CardContent>
           </Card>
+
+          <Card className="rounded-xl shadow-soft">
+            <CardContent className="p-5 space-y-2.5">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                Adult Achievement Milestones
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {profile.badges.map((b) => (
+                  <span
+                    key={b.id}
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${
+                      b.earned
+                        ? "border-secondary/35 bg-eswas-tealTint text-eswas-ink"
+                        : "border-border text-muted-foreground"
+                    }`}
+                  >
+                    <CheckCircle2
+                      className={`h-3.5 w-3.5 ${
+                        b.earned ? "text-secondary" : "text-muted-foreground/40"
+                      }`}
+                    />
+                    {b.title}
+                  </span>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </div>
       </div>
 
-      <LessonQuizModal
-        lesson={currentLesson}
-        open={lessonOpen}
-        onOpenChange={setLessonOpen}
+      <AdultCompletionCertificateModal
+        open={certOpen}
+        onOpenChange={setCertOpen}
+        learnerName={profile.displayName}
+        track={effectiveTrack}
+        completedCount={completed}
+        totalCount={profile.lessons.length}
       />
     </div>
   );

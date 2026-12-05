@@ -13,22 +13,31 @@ import {
   XCircle,
   BookOpen,
   ShieldCheck,
+  Candy,
+  Trophy,
 } from "lucide-react";
 import { LessonItem } from "@/types/dashboard";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { speakText, stopSpeaking } from "@/lib/speech";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { LessonIllustration } from "@/components/dashboard/Illustrations";
 import { PictureOptionIcon } from "./PictureOptionIcon";
 
 interface LessonPlayerProps {
   lesson: LessonItem;
   onFinishClose?: () => void;
+  onSelectNextLesson?: (nextLessonId: string) => void;
 }
 
-export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
+export function LessonPlayer({
+  lesson,
+  onFinishClose,
+  onSelectNextLesson,
+}: LessonPlayerProps) {
   const {
     profile,
+    selectedTeenRegion,
     accessibility,
     completeLessonQuiz,
     recordQuizAttempt,
@@ -51,7 +60,61 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
   const [unlockResult, setUnlockResult] = useState<{
     unlockedNextId: string | null;
     xpGained: number;
+    candyGained?: number;
+    completedModuleTitle?: string | null;
   } | null>(null);
+
+  const isChild = profile.ageGroup === "child";
+  const isTeen = profile.ageGroup === "teen";
+  const isAdult = profile.ageGroup === "adult";
+
+  const childStepIndex =
+    phase === "passed"
+      ? 6
+      : phase === "quiz"
+      ? 4
+      : phase === "activity"
+      ? 3
+      : Math.min(2, slideIdx);
+  const childSteps = ["Story", "Learn", "Explore", "Choose", "Quiz", "Remember", "Reward"];
+
+  const teenStepIndex =
+    phase === "passed"
+      ? 6
+      : phase === "quiz"
+      ? 4
+      : phase === "activity"
+      ? 3
+      : Math.min(2, slideIdx);
+  const teenSteps = ["Situation", "Learn", "Explore", "Decision", "Quiz", "Remember", "Safe Help"];
+
+  const adultStepIndex =
+    phase === "passed"
+      ? 6
+      : phase === "quiz"
+      ? 5
+      : phase === "activity"
+      ? 3
+      : Math.min(2, slideIdx);
+  const adultSteps = [
+    "Scenario",
+    "Issue",
+    "Rights",
+    "Activity",
+    "Action Steps",
+    "Assessment",
+    "Resources",
+  ];
+
+  const regionalAdaptation = isTeen
+    ? lesson.regionalAdaptations?.[selectedTeenRegion]
+    : undefined;
+
+  const nextPlayableLesson =
+    (unlockResult?.unlockedNextId
+      ? profile.lessons.find((l) => l.id === unlockResult.unlockedNextId)
+      : undefined) ??
+    profile.lessons.find((l) => l.id !== lesson.id && l.status === "current");
 
   const totalSlides = lesson.slides.length;
   const currentSlide = lesson.slides[slideIdx];
@@ -104,17 +167,48 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
   return (
     <div className="space-y-4">
       {/* Progress Bar & Step Indicator */}
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <span className="font-medium text-foreground">{lesson.moduleTitle}</span>
+          <span className="font-medium text-foreground">
+            {lesson.moduleTitle}
+            {lesson.settingTag ? ` • ${lesson.settingTag}` : ""}
+          </span>
           <span>
-            {phase === "learn" && `1. Lesson Card (${slideIdx + 1}/${totalSlides})`}
-            {phase === "activity" && "2. Interactive Activity"}
-            {phase === "quiz" && "3. Knowledge Assessment"}
-            {phase === "passed" && "4. Completed"}
+            {isChild
+              ? `${childStepIndex + 1}. ${childSteps[childStepIndex]}`
+              : isTeen
+              ? `${teenStepIndex + 1}. ${teenSteps[teenStepIndex]}`
+              : `${adultStepIndex + 1}. ${adultSteps[adultStepIndex]}`}
           </span>
         </div>
         <Progress value={progressValue} />
+        {(isChild || isTeen || isAdult) && (
+          <div className="grid grid-cols-4 sm:grid-cols-7 gap-1 pt-0.5 text-center text-[10px]">
+            {(isChild ? childSteps : isTeen ? teenSteps : adultSteps).map((label, idx) => {
+              const currentIdx = isChild
+                ? childStepIndex
+                : isTeen
+                ? teenStepIndex
+                : adultStepIndex;
+              const active = idx === currentIdx || (phase === "passed" && idx >= 5);
+              const done = idx < currentIdx;
+              return (
+                <div
+                  key={label}
+                  className={`rounded-lg px-1 py-1 font-semibold truncate ${
+                    active
+                      ? "bg-primary text-primary-foreground"
+                      : done
+                      ? "bg-secondary/20 text-secondary"
+                      : "bg-muted text-muted-foreground"
+                  }`}
+                >
+                  {label}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* PHASE 1: LEARN */}
@@ -173,6 +267,34 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
               </div>
             </div>
 
+            {regionalAdaptation && slideIdx === 0 && (
+              <div className="rounded-xl border border-secondary/25 bg-eswas-tealTint/50 p-3 text-xs space-y-1">
+                <p className="font-bold text-secondary">
+                  Regional Context Lens ({selectedTeenRegion} — Fictional Draft)
+                </p>
+                <p className="text-foreground">
+                  <strong>Characters:</strong> {regionalAdaptation.localNames}.{" "}
+                  {regionalAdaptation.contextNote}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  Draft regional adaptation — pending native translation and regional child-protection review.
+                </p>
+              </div>
+            )}
+
+            {isChild && slideIdx === 2 && (
+              <div className="flex items-center gap-3.5 rounded-2xl border border-primary/15 bg-white p-3">
+                <LessonIllustration type={lesson.illustrationType} />
+                <div className="text-xs text-muted-foreground space-y-1">
+                  <p className="font-bold text-foreground">Explore Clue</p>
+                  <p>
+                    Remember: you never have to face an unsafe problem alone—move to safety and
+                    tell a trusted adult!
+                  </p>
+                </div>
+              </div>
+            )}
+
             <p className="text-sm sm:text-base leading-relaxed text-foreground/90">
               {accessibility.simpleLanguageMode && currentSlide.simpleBody
                 ? currentSlide.simpleBody
@@ -182,6 +304,12 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
             <div className="rounded-xl border border-secondary/25 bg-eswas-tealTint/70 p-3 text-xs sm:text-sm font-medium text-eswas-ink dark:border-secondary/35 dark:bg-secondary/15 dark:text-[#a7f3f8]">
               Key Takeaway: {currentSlide.keyTakeaway}
             </div>
+
+            {lesson.verificationNote && (
+              <div className="rounded-xl border border-amber-300/60 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-900 dark:text-amber-200">
+                <strong>Verification Notice:</strong> {lesson.verificationNote}
+              </div>
+            )}
 
             {showTranscript && (
               <div className="rounded-xl border border-border bg-card p-3 text-xs text-muted-foreground">
@@ -272,6 +400,19 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
                     {reflectionSaved ? "Saved Privately" : "Save Private Reflection"}
                   </Button>
                 </div>
+              </div>
+            )}
+            {lesson.safeActionCard && (
+              <div className="rounded-xl border border-primary/20 bg-white dark:bg-card p-3.5 space-y-1.5 text-xs">
+                <p className="font-bold text-primary">{lesson.safeActionCard.title}</p>
+                <ul className="list-disc list-inside space-y-1 text-foreground/90">
+                  {lesson.safeActionCard.steps.map((st) => (
+                    <li key={st}>{st}</li>
+                  ))}
+                </ul>
+                <p className="text-[11px] text-muted-foreground pt-1">
+                  {lesson.safeActionCard.helpGuidance}
+                </p>
               </div>
             )}
           </div>
@@ -388,39 +529,120 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
         </div>
       )}
 
-      {/* PHASE 4: PASSED */}
+      {/* PHASE 4: PASSED (6. REMEMBER + 7. REWARD / ACTION RESOURCES) */}
       {phase === "passed" && (
-        <div className="rounded-2xl border border-secondary/30 dark:border-secondary/35 bg-eswas-tealTint/60 dark:bg-secondary/15 p-6 text-center space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
-            <CheckCircle2 className="h-6 w-6" />
-          </div>
-          <h4 className="font-display text-xl font-bold text-foreground">
-            Lesson Completed!
-          </h4>
-          <p className="text-sm text-muted-foreground">
-            {unlockResult && unlockResult.xpGained > 0
-              ? `You earned +${unlockResult.xpGained} XP and unlocked the next step in your learning path.`
-              : "Great review! You kept your knowledge sharp."}
-          </p>
-          {profile.ageGroup === "child" && (
-            <p className="rounded-xl bg-eswas-coralTint dark:bg-accent/15 px-3.5 py-2 text-xs font-medium text-[#9b311b] dark:text-[#ffb4a2]">
-              Weekly Family Mission unlocked in Parent View!
-            </p>
+        <div className="space-y-3">
+          {(isChild || lesson.rememberTakeaway || lesson.safeActionCard) && (
+            <div className="rounded-2xl border border-primary/20 bg-eswas-lavender/50 p-4 space-y-2">
+              <p className="text-xs font-bold uppercase tracking-wider text-primary flex items-center gap-1.5">
+                <ShieldCheck className="h-4 w-4" />
+                {isChild
+                  ? "6. Remember — Your Safe Plan"
+                  : isTeen
+                  ? "Remember & Safe Action Card"
+                  : "Practical Action Steps & Resources"}
+              </p>
+              <p className="text-xs sm:text-sm font-medium text-foreground leading-relaxed">
+                {lesson.rememberTakeaway ??
+                  lesson.slides[lesson.slides.length - 1]?.keyTakeaway ??
+                  "Move away to a safe place and tell a trusted grown-up or verified support service."}
+              </p>
+              <ul className="space-y-1 text-xs text-muted-foreground list-disc list-inside">
+                {(
+                  lesson.safeActionCard?.steps ??
+                  lesson.safeActionSteps ?? [
+                    "Move to a bright, safe place near trusted adults.",
+                    "Tell a parent, grandparent, teacher, or Safe Helper right away.",
+                  ]
+                ).map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ul>
+              {!isChild && (
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href="/help-support">Support &amp; Help Guidance</Link>
+                  </Button>
+                  <Button size="sm" variant="ghost" asChild>
+                    <Link href="/rights-laws">Rights &amp; Laws</Link>
+                  </Button>
+                </div>
+              )}
+            </div>
           )}
-          <div className="flex justify-center gap-2 pt-2">
-            {onFinishClose ? (
-              <Button onClick={onFinishClose}>
-                <Sparkles className="h-4 w-4" />
-                Back to Dashboard
-              </Button>
+
+          <div className="rounded-2xl border border-secondary/30 dark:border-secondary/35 bg-eswas-tealTint/60 dark:bg-secondary/15 p-6 text-center space-y-3">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
+              {isChild ? <Candy className="h-6 w-6" /> : <CheckCircle2 className="h-6 w-6" />}
+            </div>
+            <h4 className="font-display text-xl font-bold text-foreground">
+              {isChild ? "7. Reward — Story Completed!" : "Lesson Completed!"}
+            </h4>
+            {isChild ? (
+              <p className="text-sm font-medium text-foreground">
+                {unlockResult && (unlockResult.candyGained ?? 0) > 0
+                  ? `🍬 Module complete! +${unlockResult.candyGained} Candy dropped into your Candy Jar & +${unlockResult.xpGained} Stars!`
+                  : unlockResult && unlockResult.xpGained > 0
+                  ? `You earned +${unlockResult.xpGained} Stars! Finish all lessons in this module to drop a Candy into your jar.`
+                  : "Great review! Your candies and stars stay safe in your jar."}
+              </p>
             ) : (
-              <Button asChild>
-                <Link href="/learning-path">
-                  <Sparkles className="h-4 w-4" />
-                  Continue on Learning Path
-                </Link>
-              </Button>
+              <p className="text-sm text-muted-foreground">
+                {unlockResult && unlockResult.xpGained > 0
+                  ? `You earned +${unlockResult.xpGained} XP and unlocked the next step in your learning path.`
+                  : "Great review! You kept your knowledge sharp."}
+              </p>
             )}
+
+            {isChild && unlockResult?.completedModuleTitle && (
+              <div className="rounded-xl border border-eswas-coral/35 bg-white px-4 py-2.5 text-xs font-bold text-eswas-plum inline-flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-eswas-coral shrink-0" />
+                <span>
+                  Module Complete! You unlocked the Module Star for{" "}
+                  {unlockResult.completedModuleTitle}!
+                </span>
+              </div>
+            )}
+
+            {profile.ageGroup === "child" && (
+              <p className="rounded-xl bg-eswas-coralTint dark:bg-accent/15 px-3.5 py-2 text-xs font-medium text-[#9b311b] dark:text-[#ffb4a2]">
+                Weekly Family Mission unlocked in Parent View!
+              </p>
+            )}
+            <div className="flex flex-wrap justify-center gap-2 pt-2">
+              {nextPlayableLesson &&
+                (onSelectNextLesson ? (
+                  <Button onClick={() => onSelectNextLesson(nextPlayableLesson.id)}>
+                    Next Lesson: {nextPlayableLesson.title}
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                ) : (
+                  <Button asChild>
+                    <Link href={`/lessons/${nextPlayableLesson.id}`}>
+                      Next Lesson: {nextPlayableLesson.title}
+                      <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </Button>
+                ))}
+              {onFinishClose ? (
+                <Button variant={nextPlayableLesson ? "outline" : "default"} onClick={onFinishClose}>
+                  <Sparkles className="h-4 w-4" />
+                  Back to Dashboard
+                </Button>
+              ) : (
+                <>
+                  <Button variant={nextPlayableLesson ? "outline" : "default"} asChild>
+                    <Link href="/dashboard">
+                      <Sparkles className="h-4 w-4" />
+                      Back to Dashboard
+                    </Link>
+                  </Button>
+                  <Button variant="ghost" asChild>
+                    <Link href="/learning-path">Learning Path</Link>
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
         </div>
       )}

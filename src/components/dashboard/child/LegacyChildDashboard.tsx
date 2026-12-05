@@ -10,22 +10,29 @@ import {
   MascotIllustration,
   ProgressRing,
 } from "@/components/dashboard/Illustrations";
+import { CandyJarWidget } from "./CandyJarWidget";
+import { ChildJourneyMap } from "./ChildJourneyMap";
 import {
   ChildLumiCompanionCard,
   ChildProgressSummaryCard,
   ChildSafeHelpersCard,
   LegacyPathChooserBanner,
-  SharedFoundationSection,
 } from "./ChildSharedWidgets";
 
 export function LegacyChildDashboard({
   profile,
   childName,
+  candySummary,
   onChoosePath,
   onSelectLesson,
 }: {
   profile: AgeGroupProfile;
   childName: string;
+  candySummary: {
+    totalCandies: number;
+    completedModulesCount: number;
+    totalModulesCount: number;
+  };
   onChoosePath: (path: ChildLearningPath) => void;
   onSelectLesson: (lesson: LessonItem) => void;
 }) {
@@ -55,7 +62,7 @@ export function LegacyChildDashboard({
             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-sm px-3.5 py-1 text-xs font-bold">
                 <Sparkles className="h-3.5 w-3.5 text-[#ffd5ca]" />
-                {profile.xpTotal} Stars • {profile.streakDays}-Day Streak
+                {profile.xpTotal} Stars • 🍬 {candySummary.totalCandies} Candies
               </div>
               <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur-sm px-3 py-1 text-xs font-bold">
                 <span aria-hidden="true">🌱</span>
@@ -106,15 +113,26 @@ export function LegacyChildDashboard({
 
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-8">
-          <SharedFoundationSection
-            sharedLessons={sharedLessons}
+          <ChildJourneyMap
+            lessons={sharedLessons}
             allLessons={profile.lessons}
+            variant="shared"
+            headerTag="Shared Core"
+            headerTitle="Shared Safety Foundation — For Every Child"
+            headerSubtitle="Story • Learn • Explore • Choose • Quiz • Remember • Reward"
             onSelectLesson={onSelectLesson}
-            accentColor="plum"
           />
         </div>
 
         <div className="lg:col-span-4 space-y-5">
+          <CandyJarWidget
+            totalCandies={candySummary.totalCandies}
+            totalGoalCandies={candySummary.totalModulesCount}
+            completedModulesCount={candySummary.completedModulesCount}
+            totalModulesCount={candySummary.totalModulesCount}
+            variant="shared"
+            childName={childName}
+          />
           <ChildSafeHelpersCard accent="coral" />
           <ChildLumiCompanionCard
             mascotName={profile.mascotName}

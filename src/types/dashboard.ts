@@ -6,6 +6,15 @@ export type ChildLearningPath = "girls" | "boys";
 
 export type LocaleCode = "en" | "am" | "om" | "so";
 
+
+export type EthiopianRegion =
+  | "Addis Ababa"
+  | "Amhara"
+  | "Oromia"
+  | "Afar"
+  | "Somali"
+  | "Tigray";
+
 export type SupportedLanguage =
   | "English"
   | "Amharic"
@@ -75,21 +84,35 @@ export interface LessonItem {
   moduleId: string;
   moduleTitle: string;
   learningPathScope?: "shared" | ChildLearningPath;
+  adultTrackScope?: "shared" | AdultTrack;
+  settingTag?: string;
   title: string;
   shortDescription: string;
   moduleTag: string;
   durationMinutes: number;
   xpReward: number;
+  candyReward?: number;
+  rememberTakeaway?: string;
+  safeActionSteps?: string[];
+  safeActionCard?: {
+    title: string;
+    steps: string[];
+    helpGuidance: string;
+  };
+  verificationNote?: string;
+  regionalAdaptations?: Partial<
+    Record<EthiopianRegion, { localNames: string; contextNote: string }>
+  >;
   status: LessonStatus;
   progressPercent: number;
   illustrationType:
-    | "boundaries"
-    | "consent"
-    | "cyber"
-    | "peer"
-    | "rights"
-    | "support"
-    | "story";
+  | "boundaries"
+  | "consent"
+  | "cyber"
+  | "peer"
+  | "rights"
+  | "support"
+  | "story";
   offlineReady: boolean;
   learningObjectives: string[];
   slides: LessonSlide[];
@@ -321,6 +344,8 @@ export interface ChildProgressRecord {
   lessonPercentById: Record<string, number>;
   xpTotal: number;
   earnedBadgeIds: string[];
+  candiesTotal?: number;
+  awardedCandyLessonIds?: string[];
 }
 
 export interface RegisteredDemoAccount {

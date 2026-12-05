@@ -84,8 +84,8 @@ export default function DashboardOverviewPage() {
               </p>
               <p className="text-muted-foreground">
                 {adultTrack === "campus-work"
-                  ? "Previewing with the 18+ GBV awareness curriculum and Ethiopian legal rights tools. Dedicated campus/workplace modules are in progress."
-                  : "Previewing with the 18+ curriculum and Family Club parenting tools. Dedicated marriage/family modules are in progress."}
+                  ? "Showing the 18+ Campus & Work curriculum covering university harassment, workplace pressure, housing, and safe migration."
+                  : "Showing the 18+ Home & Family curriculum covering marriage equity, child protection, FGM/early marriage prevention, and survivor support."}
               </p>
             </div>
           </div>

@@ -35,12 +35,14 @@ import {
   AdultTrack,
   AgeGroup,
   AgeGroupProfile,
+  BadgeItem,
   ChildAgeBand,
   ChildAvatarId,
   ChildLearningPath,
   ChildProgressRecord,
   CommunityCategory,
   DemoRegistrationInput,
+  EthiopianRegion,
   FamilyMission,
   LessonItem,
   LessonStatus,
@@ -66,10 +68,31 @@ const THEME_KEY = "safesteps_theme_v1";
 const ACCESSIBILITY_KEY = "safesteps_accessibility_v1";
 const PARENT_KEY = "safesteps_parent_educator_v1";
 const TUTOR_KEY_PREFIX = "safesteps_isolated_tutor_v2_";
+const TEEN_REGION_KEY = "safesteps_teen_region_v1";
+
+function mergeSeedLessonsWithSaved(
+  seedLessons: LessonItem[],
+  savedLessons: LessonItem[] | undefined
+): LessonItem[] {
+  if (!Array.isArray(savedLessons) || savedLessons.length === 0) {
+    return seedLessons;
+  }
+  const savedById = new Map(savedLessons.map((l) => [l.id, l]));
+  return seedLessons.map((seed) => {
+    const saved = savedById.get(seed.id);
+    if (!saved) return seed;
+    return {
+      ...seed,
+      status: saved.status,
+      progressPercent: saved.progressPercent,
+    };
+  });
+}
 
 interface SafeStepsContextValue {
   ageGroup: AgeGroup;
   adultTrack: AdultTrack | null;
+  selectedTeenRegion: EthiopianRegion;
   profile: AgeGroupProfile;
   allCommunityPostsForModerator: {
     ageGroup: AgeGroup;
@@ -116,7 +139,18 @@ interface SafeStepsContextValue {
   recordQuizAttempt: (lessonId: string, selectedAnswers: Record<string, number>) => void;
   toggleMissionComplete: (missionId: string) => void;
   acknowledgeSafetyAlert: (alertId: string) => void;
-  completeLessonQuiz: (lessonId: string) => { unlockedNextId: string | null; xpGained: number };
+  completeLessonQuiz: (lessonId: string) => {
+    unlockedNextId: string | null;
+    xpGained: number;
+    candyGained: number;
+    completedModuleTitle: string | null;
+  };
+  childCandySummary: {
+    totalCandies: number;
+    awardedLessonIds: string[];
+    completedModulesCount: number;
+    totalModulesCount: number;
+  };
   updateLessonProgress: (lessonId: string, percent: number) => void;
   savePrivateReflection: (lessonId: string, lessonTitle: string, text: string) => void;
   togglePostReaction: (postId: string) => void;
@@ -148,6 +182,8 @@ interface SafeStepsContextValue {
   logout: () => void;
   signInAsAgeGroup: (group: AgeGroup) => void;
   enterLearningPath: (group: AgeGroup, track?: AdultTrack | null) => void;
+  selectAdultTrack: (track: AdultTrack) => void;
+  setSelectedTeenRegion: (region: EthiopianRegion) => void;
   registerDemoProfile: (input: DemoRegistrationInput) => RegisteredDemoAccount;
   selectActiveChild: (childId: string) => void;
   addManagedChild: (input: {
@@ -193,6 +229,8 @@ function createInitialChildProgress(path?: ChildLearningPath | null): ChildProgr
     lessonPercentById: percentById,
     xpTotal: 0,
     earnedBadgeIds: [],
+    candiesTotal: 0,
+    awardedCandyLessonIds: [],
   };
 }
 
@@ -212,11 +250,67 @@ function createProgressFromLegacyProfile(
   if (path === "boys" && !lessonStatusById["boy-1"]) {
     lessonStatusById["boy-1"] = "current";
   }
+
+  const moduleGroups = new Map<string, LessonItem[]>();
+  legacyProfile.lessons.forEach((l) => {
+    const list = moduleGroups.get(l.moduleId) ?? [];
+    list.push(l);
+    moduleGroups.set(l.moduleId, list);
+  });
+
+  const awardedModuleKeys: string[] = [];
+  moduleGroups.forEach((groupLessons, modId) => {
+    if (groupLessons.length > 0 && groupLessons.every((l) => l.status === "completed")) {
+      awardedModuleKeys.push(`mod:${modId}`);
+    }
+  });
+
   return {
     lessonStatusById,
     lessonPercentById,
     xpTotal: legacyProfile.xpTotal,
     earnedBadgeIds: legacyProfile.badges.filter((b) => b.earned).map((b) => b.id),
+    candiesTotal: awardedModuleKeys.length,
+    awardedCandyLessonIds: awardedModuleKeys,
+  };
+}
+
+function deriveChildCandySummary(
+  lessons: LessonItem[],
+  progressRecord?: ChildProgressRecord
+): {
+  totalCandies: number;
+  awardedLessonIds: string[];
+  completedModulesCount: number;
+  totalModulesCount: number;
+} {
+  const moduleGroups = new Map<string, LessonItem[]>();
+  lessons.forEach((l) => {
+    const list = moduleGroups.get(l.moduleId) ?? [];
+    list.push(l);
+    moduleGroups.set(l.moduleId, list);
+  });
+
+  const awardedModuleSet = new Set<string>(
+    (progressRecord?.awardedCandyLessonIds ?? []).filter((id) => id.startsWith("mod:"))
+  );
+
+  let completedModulesCount = 0;
+  moduleGroups.forEach((groupLessons, modId) => {
+    if (groupLessons.length > 0 && groupLessons.every((l) => l.status === "completed")) {
+      completedModulesCount += 1;
+      awardedModuleSet.add(`mod:${modId}`);
+    }
+  });
+
+  const awardedLessonIds = Array.from(awardedModuleSet);
+  const totalCandies = awardedLessonIds.length;
+
+  return {
+    totalCandies,
+    awardedLessonIds,
+    completedModulesCount,
+    totalModulesCount: moduleGroups.size,
   };
 }
 
@@ -263,11 +357,14 @@ function resolveChildLessons(
     return lesson;
   });
 
-  // Ensure sequential transition if the previous lesson was already completed
-  for (let i = 1; i < resolved.length; i++) {
-    if (resolved[i - 1].status === "completed" && resolved[i].status === "locked") {
+  // Ensure sequential transition within each path scope ("shared" vs "girls"/"boys")
+  const prevStatusByScope: Record<string, LessonStatus> = {};
+  for (let i = 0; i < resolved.length; i++) {
+    const scope = resolved[i].learningPathScope ?? "shared";
+    if (prevStatusByScope[scope] === "completed" && resolved[i].status === "locked") {
       resolved[i] = { ...resolved[i], status: "current" };
     }
+    prevStatusByScope[scope] = resolved[i].status;
   }
 
   return resolved;
@@ -276,6 +373,8 @@ function resolveChildLessons(
 export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
   const [ageGroup, setAgeGroupState] = useState<AgeGroup>("child");
   const [adultTrack, setAdultTrack] = useState<AdultTrack | null>(null);
+  const [selectedTeenRegion, setSelectedTeenRegionState] =
+    useState<EthiopianRegion>("Addis Ababa");
   const [profilesByAge, setProfilesByAge] = useState<Record<AgeGroup, AgeGroupProfile>>(() => ({
     child: getInitialProfileForAge("child"),
     teen: getInitialProfileForAge("teen"),
@@ -336,6 +435,14 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       const savedTrack = localStorage.getItem(ADULT_TRACK_KEY) as AdultTrack | null;
       if (savedTrack === "campus-work" || savedTrack === "home-family") {
         setAdultTrack(savedTrack);
+      }
+
+      const savedRegion = localStorage.getItem(TEEN_REGION_KEY) as EthiopianRegion | null;
+      if (
+        savedRegion &&
+        ["Addis Ababa", "Amhara", "Oromia", "Afar", "Somali", "Tigray"].includes(savedRegion)
+      ) {
+        setSelectedTeenRegionState(savedRegion);
       }
 
       const savedAccounts = localStorage.getItem(REGISTERED_ACCOUNTS_KEY);
@@ -414,7 +521,14 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
         if (raw) {
           const parsed = JSON.parse(raw) as AgeGroupProfile;
           if (parsed && parsed.ageGroup === group) {
-            setProfilesByAge((prev) => ({ ...prev, [group]: parsed }));
+            setProfilesByAge((prev) => ({
+              ...prev,
+              [group]: {
+                ...prev[group],
+                ...parsed,
+                lessons: mergeSeedLessonsWithSaved(prev[group].lessons, parsed.lessons),
+              },
+            }));
           }
         }
         const rawTutor = localStorage.getItem(getTutorStorageKey(group));
@@ -595,11 +709,38 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
 
   const activeChildProfile = useMemo<AgeGroupProfile>(() => {
     const base = profilesByAge.child;
+
+    const buildModuleBadges = (lessons: LessonItem[], baseBadges: BadgeItem[]) => {
+      const moduleMap = new Map<string, { title: string; lessons: LessonItem[] }>();
+      lessons.forEach((l) => {
+        const entry = moduleMap.get(l.moduleId) ?? { title: l.moduleTitle, lessons: [] };
+        entry.lessons.push(l);
+        moduleMap.set(l.moduleId, entry);
+      });
+
+      const moduleBadges: BadgeItem[] = [];
+      moduleMap.forEach((entry, modId) => {
+        if (entry.lessons.length > 0 && entry.lessons.every((l) => l.status === "completed")) {
+          moduleBadges.push({
+            id: `mod-badge-${modId}`,
+            title: `${entry.title.replace(/^Module \d+:\s*/i, "")} Star`,
+            description: `Completed all lessons in ${entry.title}.`,
+            earned: true,
+            earnedDate: "Unlocked",
+            iconName: "award",
+            xpBonus: 50,
+          });
+        }
+      });
+      return [...baseBadges, ...moduleBadges];
+    };
+
     if (!activeChild) {
       const mergedLessons = resolveChildLessons(null, undefined, base.lessons);
       return {
         ...base,
         lessons: mergedLessons,
+        badges: buildModuleBadges(mergedLessons, base.badges),
       };
     }
 
@@ -617,6 +758,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     );
     const completedCount = resolvedLessons.filter((l) => l.status === "completed").length;
 
+    const updatedBaseBadges = base.badges.map((b) => ({
+      ...b,
+      earned: earnedSet.has(b.id) || (b.id === "cb-3" && completedCount >= 2),
+    }));
+
     return {
       ...base,
       displayName: activeChild.nickname,
@@ -627,15 +773,38 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       level: Math.max(1, Math.floor(xpTotal / 250) + 1),
       xpToNextLevel: (Math.floor(xpTotal / 250) + 1) * 250,
       lessons: resolvedLessons,
-      badges: base.badges.map((b) => ({
-        ...b,
-        earned: earnedSet.has(b.id) || (b.id === "cb-3" && completedCount >= 2),
-      })),
+      badges: buildModuleBadges(resolvedLessons, updatedBaseBadges),
     };
   }, [activeChild, childProgressById, profilesByAge.child]);
 
+  const childCandySummary = useMemo(
+    () =>
+      deriveChildCandySummary(
+        activeChildProfile.lessons,
+        activeChild ? childProgressById[activeChild.id] : undefined
+      ),
+    [activeChild, activeChildProfile.lessons, childProgressById]
+  );
+
+  const activeAdultProfile = useMemo<AgeGroupProfile>(() => {
+    const base = profilesByAge.adult;
+    const effectiveTrack = adultTrack ?? "campus-work";
+    const filteredLessons = base.lessons.filter((l) => {
+      const scope = l.adultTrackScope ?? "shared";
+      return scope === "shared" || scope === effectiveTrack;
+    });
+    return {
+      ...base,
+      lessons: filteredLessons,
+    };
+  }, [adultTrack, profilesByAge.adult]);
+
   const activeProfile =
-    ageGroup === "child" ? activeChildProfile : profilesByAge[ageGroup];
+    ageGroup === "child"
+      ? activeChildProfile
+      : ageGroup === "adult"
+      ? activeAdultProfile
+      : profilesByAge[ageGroup];
 
   const persistChildProgressMap = useCallback(
     (nextMap: Record<string, ChildProgressRecord>) => {
@@ -660,6 +829,8 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     (lessonId: string) => {
       let unlockedNextId: string | null = null;
       let xpGained = 0;
+      let candyGained = 0;
+      let completedModuleTitle: string | null = null;
 
       // Unlock matching Family Mission if this is a child level
       setFamilyMissions((prevMissions) =>
@@ -669,11 +840,52 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       if (ageGroup === "child" && activeChild) {
         const currentLessons = activeChildProfile.lessons;
         const targetIndex = currentLessons.findIndex((l) => l.id === lessonId);
-        if (targetIndex === -1) return { unlockedNextId: null, xpGained: 0 };
+        if (targetIndex === -1) {
+          return {
+            unlockedNextId: null,
+            xpGained: 0,
+            candyGained: 0,
+            completedModuleTitle: null,
+          };
+        }
 
         const targetLesson = currentLessons[targetIndex];
+        const targetScope = targetLesson.learningPathScope ?? "shared";
         const wasAlreadyCompleted = targetLesson.status === "completed";
         xpGained = wasAlreadyCompleted ? 0 : targetLesson.xpReward;
+
+        const existingSnapshot =
+          childProgressById[activeChild.id] ??
+          createProgressFromLegacyProfile(profilesByAge.child, activeChild.learningPath);
+        const moduleKey = `mod:${targetLesson.moduleId}`;
+        const existingAwardedSet = new Set(
+          (existingSnapshot.awardedCandyLessonIds ?? []).filter((id) =>
+            id.startsWith("mod:")
+          )
+        );
+
+        const nextLesson = currentLessons
+          .slice(targetIndex + 1)
+          .find((l) => (l.learningPathScope ?? "shared") === targetScope);
+        if (nextLesson && nextLesson.status === "locked") {
+          unlockedNextId = nextLesson.id;
+        }
+
+        const moduleLessons = currentLessons.filter(
+          (l) => l.moduleId === targetLesson.moduleId
+        );
+        const wasModuleAlreadyComplete =
+          moduleLessons.length > 0 && moduleLessons.every((l) => l.status === "completed");
+        const isModuleNowComplete =
+          moduleLessons.length > 0 &&
+          moduleLessons.every((l) => l.id === lessonId || l.status === "completed");
+        if (!wasModuleAlreadyComplete && isModuleNowComplete) {
+          completedModuleTitle = targetLesson.moduleTitle;
+        }
+
+        const alreadyAwardedModuleCandy =
+          wasModuleAlreadyComplete || existingAwardedSet.has(moduleKey);
+        candyGained = isModuleNowComplete && !alreadyAwardedModuleCandy ? 1 : 0;
 
         setChildProgressById((prevMap) => {
           const existing =
@@ -696,12 +908,10 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
           nextStatusById[lessonId] = "completed";
           nextPercentById[lessonId] = 100;
 
-          const nextLesson = currentLessons[targetIndex + 1];
-          if (nextLesson && nextStatusById[nextLesson.id] === "locked") {
-            unlockedNextId = nextLesson.id;
-            nextStatusById[nextLesson.id] = "current";
-            nextPercentById[nextLesson.id] = Math.max(
-              nextPercentById[nextLesson.id] ?? 0,
+          if (unlockedNextId) {
+            nextStatusById[unlockedNextId] = "current";
+            nextPercentById[unlockedNextId] = Math.max(
+              nextPercentById[unlockedNextId] ?? 0,
               10
             );
           }
@@ -713,6 +923,19 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
           if (lessonId === "child-1") earnedSet.add("cb-1");
           if (lessonId === "child-2") earnedSet.add("cb-2");
           if (completedCount >= 2) earnedSet.add("cb-3");
+          if (isModuleNowComplete) {
+            earnedSet.add(`mod-badge-${targetLesson.moduleId}`);
+          }
+
+          const awardedCandySet = new Set(
+            (existing.awardedCandyLessonIds ?? []).filter((id) => id.startsWith("mod:"))
+          );
+          if (isModuleNowComplete) {
+            awardedCandySet.add(moduleKey);
+          }
+
+          const prevCandies = deriveChildCandySummary(currentLessons, existing).totalCandies;
+          const updatedCandies = Math.max(prevCandies + candyGained, awardedCandySet.size);
 
           const updated: Record<string, ChildProgressRecord> = {
             ...prevMap,
@@ -721,13 +944,89 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
               lessonPercentById: nextPercentById,
               xpTotal: existing.xpTotal + xpGained,
               earnedBadgeIds: Array.from(earnedSet),
+              candiesTotal: updatedCandies,
+              awardedCandyLessonIds: Array.from(awardedCandySet),
             },
           };
           persistChildProgressMap(updated);
           return updated;
         });
 
-        return { unlockedNextId, xpGained };
+        return { unlockedNextId, xpGained, candyGained, completedModuleTitle };
+      }
+
+      if (ageGroup === "child") {
+        const currentLessons = resolveChildLessons(
+          null,
+          undefined,
+          profilesByAge.child.lessons
+        );
+        const targetIndex = currentLessons.findIndex((l) => l.id === lessonId);
+        if (targetIndex === -1) {
+          return {
+            unlockedNextId: null,
+            xpGained: 0,
+            candyGained: 0,
+            completedModuleTitle: null,
+          };
+        }
+
+        const targetLesson = currentLessons[targetIndex];
+        const wasAlreadyCompleted = targetLesson.status === "completed";
+        xpGained = wasAlreadyCompleted ? 0 : targetLesson.xpReward;
+
+        const nextLesson = currentLessons
+          .slice(targetIndex + 1)
+          .find((l) => (l.learningPathScope ?? "shared") === "shared");
+        if (nextLesson && nextLesson.status === "locked") {
+          unlockedNextId = nextLesson.id;
+        }
+
+        const moduleLessons = currentLessons.filter(
+          (l) => l.moduleId === targetLesson.moduleId
+        );
+        const wasModuleAlreadyComplete =
+          moduleLessons.length > 0 && moduleLessons.every((l) => l.status === "completed");
+        const isModuleNowComplete =
+          moduleLessons.length > 0 &&
+          moduleLessons.every((l) => l.id === lessonId || l.status === "completed");
+        if (!wasModuleAlreadyComplete && isModuleNowComplete) {
+          completedModuleTitle = targetLesson.moduleTitle;
+          candyGained = 1;
+        }
+      }
+
+      if (ageGroup === "teen" || ageGroup === "adult") {
+        const current = profilesByAge[ageGroup];
+        const targetIndex = current.lessons.findIndex((l) => l.id === lessonId);
+        if (targetIndex !== -1) {
+          const targetLesson = current.lessons[targetIndex];
+          const wasAlreadyCompleted = targetLesson.status === "completed";
+          xpGained = wasAlreadyCompleted ? 0 : targetLesson.xpReward;
+          const nextTarget =
+            ageGroup === "adult"
+              ? current.lessons
+                  .slice(targetIndex + 1)
+                  .find(
+                    (l) =>
+                      (l.adultTrackScope ?? "shared") ===
+                      (targetLesson.adultTrackScope ?? "shared")
+                  )
+              : ["teen-1", "teen-2", "teen-3", "teen-4", "teen-5"].includes(
+                  targetLesson.id
+                )
+              ? current.lessons
+                  .slice(targetIndex + 1)
+                  .find((l) =>
+                    ["teen-1", "teen-2", "teen-3", "teen-4", "teen-5"].includes(l.id)
+                  )
+              : current.lessons
+                  .slice(targetIndex + 1)
+                  .find((l) => l.moduleId === targetLesson.moduleId);
+          if (nextTarget && nextTarget.status === "locked") {
+            unlockedNextId = nextTarget.id;
+          }
+        }
       }
 
       setProfilesByAge((prevMap) => {
@@ -740,15 +1039,45 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
         if (targetIndex === -1) return prevMap;
 
         const targetLesson = currentLessons[targetIndex];
+        const targetScope = targetLesson.learningPathScope ?? "shared";
         const wasAlreadyCompleted = targetLesson.status === "completed";
         xpGained = wasAlreadyCompleted ? 0 : targetLesson.xpReward;
+        if (ageGroup === "child") {
+          candyGained = wasAlreadyCompleted ? 0 : targetLesson.candyReward ?? 1;
+        }
 
-        const updatedLessons: LessonItem[] = currentLessons.map((lesson, idx) => {
-          if (idx === targetIndex) {
+        const nextTarget =
+          ageGroup === "child"
+            ? currentLessons
+                .slice(targetIndex + 1)
+                .find((l) => (l.learningPathScope ?? "shared") === targetScope)
+            : ageGroup === "adult"
+            ? currentLessons
+                .slice(targetIndex + 1)
+                .find(
+                  (l) =>
+                    (l.adultTrackScope ?? "shared") ===
+                    (targetLesson.adultTrackScope ?? "shared")
+                )
+            : ["teen-1", "teen-2", "teen-3", "teen-4", "teen-5"].includes(targetLesson.id)
+            ? currentLessons
+                .slice(targetIndex + 1)
+                .find((l) => ["teen-1", "teen-2", "teen-3", "teen-4", "teen-5"].includes(l.id))
+            : currentLessons
+                .slice(targetIndex + 1)
+                .find((l) => l.moduleId === targetLesson.moduleId);
+
+        const nextUnlockTargetId =
+          nextTarget && nextTarget.status === "locked" ? nextTarget.id : null;
+        if (nextUnlockTargetId) {
+          unlockedNextId = nextUnlockTargetId;
+        }
+
+        const updatedLessons: LessonItem[] = currentLessons.map((lesson) => {
+          if (lesson.id === lessonId) {
             return { ...lesson, status: "completed", progressPercent: 100 };
           }
-          if (idx === targetIndex + 1 && lesson.status === "locked") {
-            unlockedNextId = lesson.id;
+          if (nextUnlockTargetId && lesson.id === nextUnlockTargetId) {
             return {
               ...lesson,
               status: "current",
@@ -791,15 +1120,16 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
         return { ...prevMap, [ageGroup]: nextProfile };
       });
 
-      return { unlockedNextId, xpGained };
+      return { unlockedNextId, xpGained, candyGained, completedModuleTitle };
     },
     [
       activeChild,
       activeChildProfile.lessons,
       ageGroup,
+      childProgressById,
       persistChildProgressMap,
       persistProfile,
-      profilesByAge.child,
+      profilesByAge,
     ]
   );
 
@@ -1658,6 +1988,24 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     }));
   }, [ageGroup, isOnline, persistProfile]);
 
+  const selectAdultTrack = useCallback((track: AdultTrack) => {
+    setAdultTrack(track);
+    try {
+      localStorage.setItem(ADULT_TRACK_KEY, track);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const setSelectedTeenRegion = useCallback((region: EthiopianRegion) => {
+    setSelectedTeenRegionState(region);
+    try {
+      localStorage.setItem(TEEN_REGION_KEY, region);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   const allCommunityPostsForModerator = useMemo(
     () =>
       (["teen", "adult", "child"] as AgeGroup[]).flatMap((grp) =>
@@ -1673,6 +2021,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     () => ({
       ageGroup,
       adultTrack,
+      selectedTeenRegion,
       profile: activeProfile,
       allCommunityPostsForModerator,
       moderatorLogs,
@@ -1697,6 +2046,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       activeChildId,
       activeChild,
       childProgressById,
+      childCandySummary,
       setAgeGroup,
       cancelAgeSwitch,
       confirmAgeSwitchWithPasscode,
@@ -1728,6 +2078,8 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       logout,
       signInAsAgeGroup,
       enterLearningPath,
+      selectAdultTrack,
+      setSelectedTeenRegion,
       registerDemoProfile,
       selectActiveChild,
       addManagedChild,
@@ -1739,6 +2091,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     [
       ageGroup,
       adultTrack,
+      selectedTeenRegion,
       activeProfile,
       allCommunityPostsForModerator,
       moderatorLogs,
@@ -1763,6 +2116,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       activeChildId,
       activeChild,
       childProgressById,
+      childCandySummary,
       setAgeGroup,
       cancelAgeSwitch,
       confirmAgeSwitchWithPasscode,
@@ -1793,6 +2147,8 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       logout,
       signInAsAgeGroup,
       enterLearningPath,
+      selectAdultTrack,
+      setSelectedTeenRegion,
       registerDemoProfile,
       selectActiveChild,
       addManagedChild,
