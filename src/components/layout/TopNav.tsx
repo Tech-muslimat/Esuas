@@ -11,19 +11,21 @@ import {
   LogOut,
   UserCheck,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
-import { LANGUAGE_STRINGS } from "@/lib/i18n";
-import { AgeGroup, SupportedLanguage } from "@/types/dashboard";
+import { AgeGroup } from "@/types/dashboard";
 import { cn } from "@/lib/utils";
+import { LanguageSelector } from "./LanguageSelector";
 
 export function TopNav() {
   const router = useRouter();
+  const t = useTranslations("topnav");
+  const tSidebar = useTranslations("sidebar");
+  const tNav = useTranslations("nav");
   const {
     profile,
     ageGroup,
-    accessibility,
-    updateAccessibility,
     setAgeGroup,
     setMobileMenuOpen,
     logout,
@@ -42,8 +44,6 @@ export function TopNav() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const t = LANGUAGE_STRINGS[accessibility.language];
-
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur-md">
       <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
@@ -52,34 +52,22 @@ export function TopNav() {
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             className="inline-flex lg:hidden h-10 w-10 items-center justify-center rounded-xl border border-border bg-card"
-            aria-label="Open navigation menu"
+            aria-label={t("openMenu")}
           >
             <Menu className="h-5 w-5" />
           </button>
           <h1 className="font-display text-lg sm:text-xl font-bold tracking-tight truncate">
-            {t.greetingPrefix}, {profile.learnerFirstName}
+            {t("greetingPrefix")}, {profile.learnerFirstName}
           </h1>
         </div>
 
         <div className="flex items-center gap-2">
-          {/* Quick Language Switcher */}
-          <select
-            aria-label="Language"
-            value={accessibility.language}
-            onChange={(e) =>
-              updateAccessibility({ language: e.target.value as SupportedLanguage })
-            }
-            className="h-9 rounded-xl border border-border bg-card px-2.5 text-xs font-medium"
-          >
-            <option value="Afaan Oromoo">Afaan Oromoo</option>
-            <option value="Amharic">Amharic</option>
-            <option value="English">English</option>
-          </select>
+          <LanguageSelector variant="select" showIcon={false} />
 
           <Link
             href="/accessibility"
-            aria-label={t.accessibilityLabel}
-            title={t.accessibilityLabel}
+            aria-label={t("accessibilityCenter")}
+            title={t("accessibilityCenter")}
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-card hover:bg-muted"
           >
             <Accessibility className="h-4 w-4 text-primary" />
@@ -90,7 +78,7 @@ export function TopNav() {
               type="button"
               onClick={() => setProfileOpen((prev) => !prev)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-2.5 py-1.5 hover:bg-muted"
-              aria-label="Open profile menu"
+              aria-label={t("openProfile")}
             >
               <div className="flex h-6 w-6 items-center justify-center rounded-full bg-primary text-primary-foreground text-xs font-bold">
                 {profile.avatarInitials}
@@ -134,14 +122,14 @@ export function TopNav() {
                     onClick={() => setProfileOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-muted"
                   >
-                    <UserCheck className="h-3.5 w-3.5 text-primary" /> Parent View
+                    <UserCheck className="h-3.5 w-3.5 text-primary" /> {tNav("parentView")}
                   </Link>
                   <Link
                     href="/settings"
                     onClick={() => setProfileOpen(false)}
                     className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs hover:bg-muted"
                   >
-                    <Settings className="h-3.5 w-3.5" /> Settings
+                    <Settings className="h-3.5 w-3.5" /> {tSidebar("settings")}
                   </Link>
                   <button
                     type="button"
@@ -152,7 +140,7 @@ export function TopNav() {
                     }}
                     className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-destructive hover:bg-destructive/10"
                   >
-                    <LogOut className="h-3.5 w-3.5" /> Sign out
+                    <LogOut className="h-3.5 w-3.5" /> {t("switchProfile")}
                   </button>
                 </div>
               </div>

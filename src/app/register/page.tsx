@@ -20,6 +20,8 @@ import littleLearnersImg from "@assets/image copy.png";
 import knowYourRightsImg from "@assets/image copy 2.png";
 import campusWorkImg from "@assets/image copy 3.png";
 import homeFamilyImg from "@assets/image copy 4.png";
+import { useTranslations } from "next-intl";
+import { LanguageSelector } from "@/components/layout/LanguageSelector";
 import {
   QuickExitButton,
   QuickExitOverlay,
@@ -53,6 +55,9 @@ function PathParamSync({
 
 export default function RegisterPage() {
   const { hiddenMode, activateQuickExit, restoreFromQuickExit } = useQuickExit();
+  const tAuth = useTranslations("auth");
+  const tCommon = useTranslations("common");
+  const tLanding = useTranslations("landing");
 
   const [selectedPath, setSelectedPath] = useState<RegisterPathKey | null>(null);
   const [adultsExpanded, setAdultsExpanded] = useState(false);
@@ -81,18 +86,19 @@ export default function RegisterPage() {
           </Link>
 
           <div className="flex flex-wrap items-center gap-2">
+            <LanguageSelector variant="select" showIcon={false} />
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#ead8e8] bg-white px-3.5 py-2 text-sm font-medium text-[#2b1a2e] no-underline transition-colors hover:bg-[#f1dff0]/60"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back to Home
+              {tCommon("backToHome")}
             </Link>
             <Link
               href="/login"
               className="inline-block rounded-xl border border-[#ead8e8] bg-white px-3.5 py-2 text-sm font-medium text-[#2b1a2e] no-underline transition-colors hover:bg-[#f1dff0]/60"
             >
-              Log in
+              {tLanding("nav.login")}
             </Link>
             <QuickExitButton onClick={activateQuickExit} />
           </div>
@@ -101,14 +107,23 @@ export default function RegisterPage() {
 
       <main className="mx-auto max-w-[1000px] px-5 py-10 sm:py-14">
         <div className="text-center">
-
+          <span className="inline-block rounded-full bg-[#f1dff0] px-3.5 py-1 text-[0.85rem] font-semibold text-[#7a2e7e]">
+            {tAuth("registerBadge")}
+          </span>
           <h1 className="mt-3 text-[clamp(1.85rem,4vw,2.6rem)] font-extrabold leading-tight tracking-tight text-[#2b1a2e]">
-            {selectedPath ? "Complete your እሷስ registration" : "Create your እሷስ profile"}
+            {tAuth("registerTitle")}
           </h1>
           <p className="mx-auto mt-2 max-w-2xl text-[1.02rem] leading-relaxed text-[#6a566d]">
-            Choose the path that fits your age and stage of life. Young children are registered and
-            managed by a parent or guardian; teens and adults register independently.
+            {tAuth("registerSubtitle")}
           </p>
+        </div>
+
+        {/* Onboarding Language Selection */}
+        <div className="mt-7 rounded-2xl border border-[#ead8e8] bg-white p-4 sm:p-5">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#7a2e7e] mb-2.5">
+            {tAuth("preferredLanguage")}
+          </p>
+          <LanguageSelector variant="cards" />
         </div>
 
         {!selectedPath ? (

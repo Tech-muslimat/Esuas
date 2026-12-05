@@ -10,6 +10,7 @@ import {
   Lock,
   AlertCircle,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
 import { STANDARD_COMMUNITY_CATEGORIES } from "@/stores/safesteps-helpers";
@@ -20,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export default function CommunityPage() {
+  const tCommunity = useTranslations("community");
   const {
     profile,
     ageGroup,
@@ -62,10 +64,10 @@ export default function CommunityPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight">
-            {cfg.communityTitle}
+            {tCommunity("title")}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Pre-moderated • Pseudonymous • No private messaging
+            {tCommunity("subtitle")}
           </p>
         </div>
 
