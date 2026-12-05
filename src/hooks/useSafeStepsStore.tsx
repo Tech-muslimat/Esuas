@@ -8,8 +8,17 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { NextIntlClientProvider } from "next-intl";
 import { AGE_PROFILES, getInitialProfileForAge } from "@/data";
 import { getLessonsForChildPath } from "@/data/child-paths";
+import {
+  detectBrowserLocale,
+  getMessages,
+  languageToLocale,
+  LOCALE_STORAGE_KEY,
+  localeToLanguage,
+  normalizeSupportedLanguage,
+} from "@/lib/i18n";
 import { ragEngine } from "@/lib/rag/retriever";
 import { evaluateSafetyQuizUncertainty } from "@/lib/safety-rules";
 import {
@@ -37,6 +46,7 @@ import {
   FamilyMission,
   LessonItem,
   LessonStatus,
+  LocaleCode,
   ManagedChildProfile,
   ModeratorLogEntry,
   ParentEducatorSettings,
@@ -90,6 +100,8 @@ interface SafeStepsContextValue {
   }[];
   moderatorLogs: ModeratorLogEntry[];
   accessibility: AccessibilitySettings;
+  locale: LocaleCode;
+  setLocale: (next: LocaleCode) => void;
   parentEducator: ParentEducatorSettings;
   familyMissions: FamilyMission[];
   safetyAlerts: SafetyCoachingAlert[];
@@ -464,9 +476,26 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
         }
       }
 
+      const savedLocale = localStorage.getItem(LOCALE_STORAGE_KEY);
       const savedA11y = localStorage.getItem(ACCESSIBILITY_KEY);
       if (savedA11y) {
-        setAccessibility({ ...DEFAULT_ACCESSIBILITY, ...JSON.parse(savedA11y) });
+        const parsedA11y = JSON.parse(savedA11y) as Partial<AccessibilitySettings>;
+        const resolvedLang = savedLocale
+          ? localeToLanguage(savedLocale)
+          : normalizeSupportedLanguage(parsedA11y.language);
+        setAccessibility({
+          ...DEFAULT_ACCESSIBILITY,
+          ...parsedA11y,
+          language: resolvedLang,
+        });
+      } else {
+        const detectedLocale = savedLocale
+          ? languageToLocale(savedLocale)
+          : detectBrowserLocale();
+        setAccessibility({
+          ...DEFAULT_ACCESSIBILITY,
+          language: localeToLanguage(detectedLocale),
+        });
       }
 
       const savedParent = localStorage.getItem(PARENT_KEY);
@@ -510,14 +539,21 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Apply font scaling and high-contrast classes cleanly on <html>
+  // Apply font scaling, high-contrast classes, and active locale cleanly on <html>
+  const locale = useMemo(
+    () => languageToLocale(accessibility.language),
+    [accessibility.language]
+  );
+
   useEffect(() => {
     const root = document.documentElement;
+    root.lang = locale;
+    root.dir = "ltr";
     root.classList.remove("a11y-font-large", "a11y-font-xl", "a11y-high-contrast");
     if (accessibility.fontSize === "large") root.classList.add("a11y-font-large");
     if (accessibility.fontSize === "xl") root.classList.add("a11y-font-xl");
     if (accessibility.highContrast) root.classList.add("a11y-high-contrast");
-  }, [accessibility.fontSize, accessibility.highContrast]);
+  }, [accessibility.fontSize, accessibility.highContrast, locale]);
 
   const persistProfile = useCallback((group: AgeGroup, nextProfile: AgeGroupProfile) => {
     try {
@@ -619,15 +655,26 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
 
   const updateAccessibility = useCallback((updates: Partial<AccessibilitySettings>) => {
     setAccessibility((prev) => {
-      const next = { ...prev, ...updates };
+      const normalizedLang = updates.language
+        ? normalizeSupportedLanguage(updates.language)
+        : prev.language;
+      const next = { ...prev, ...updates, language: normalizedLang };
       try {
         localStorage.setItem(ACCESSIBILITY_KEY, JSON.stringify(next));
+        localStorage.setItem(LOCALE_STORAGE_KEY, languageToLocale(normalizedLang));
       } catch {
         // Ignore
       }
       return next;
     });
   }, []);
+
+  const setLocale = useCallback(
+    (nextLocale: LocaleCode) => {
+      updateAccessibility({ language: localeToLanguage(nextLocale) });
+    },
+    [updateAccessibility]
+  );
 
   const updateParentEducator = useCallback((updates: Partial<ParentEducatorSettings>) => {
     setParentEducator((prev) => {
@@ -1899,6 +1946,8 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       allCommunityPostsForModerator,
       moderatorLogs,
       accessibility,
+      locale,
+      setLocale,
       parentEducator,
       familyMissions,
       safetyAlerts,
@@ -1966,6 +2015,8 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       allCommunityPostsForModerator,
       moderatorLogs,
       accessibility,
+      locale,
+      setLocale,
       parentEducator,
       familyMissions,
       safetyAlerts,
@@ -2026,7 +2077,27 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     ]
   );
 
-  return <SafeStepsContext.Provider value={value}>{children}</SafeStepsContext.Provider>;
+  const messages = useMemo(() => getMessages(locale), [locale]);
+
+  return (
+    <SafeStepsContext.Provider value={value}>
+      <NextIntlClientProvider
+        locale={locale}
+        messages={messages}
+        timeZone="Africa/Addis_Ababa"
+        onError={(err) => {
+          if (process.env.NODE_ENV === "development") {
+            console.warn("[next-intl]", err.message);
+          }
+        }}
+        getMessageFallback={({ namespace, key }) =>
+          namespace ? `${namespace}.${key}` : key
+        }
+      >
+        {children}
+      </NextIntlClientProvider>
+    </SafeStepsContext.Provider>
+  );
 }
 
 export function useSafeSteps() {

@@ -4,6 +4,9 @@ export type AdultTrack = "campus-work" | "home-family";
 
 export type ChildLearningPath = "girls" | "boys";
 
+export type LocaleCode = "en" | "am" | "om" | "so";
+
+
 export type EthiopianRegion =
   | "Addis Ababa"
   | "Amhara"
@@ -16,7 +19,6 @@ export type SupportedLanguage =
   | "English"
   | "Amharic"
   | "Afaan Oromoo"
-  | "Tigrinya"
   | "Somali";
 
 export type LessonStatus = "completed" | "current" | "locked";
@@ -104,13 +106,13 @@ export interface LessonItem {
   status: LessonStatus;
   progressPercent: number;
   illustrationType:
-    | "boundaries"
-    | "consent"
-    | "cyber"
-    | "peer"
-    | "rights"
-    | "support"
-    | "story";
+  | "boundaries"
+  | "consent"
+  | "cyber"
+  | "peer"
+  | "rights"
+  | "support"
+  | "story";
   offlineReady: boolean;
   learningObjectives: string[];
   slides: LessonSlide[];

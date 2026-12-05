@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Sparkles, Zap, Briefcase, GraduationCap, HeartHandshake, ArrowRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
 import { AgeGroup } from "@/types/dashboard";
@@ -23,13 +24,14 @@ const AGE_META: Record<AgeGroup, { icon: React.ComponentType<{ className?: strin
 
 export default function DashboardOverviewPage() {
   const { ageGroup, adultTrack, setAgeGroup } = useSafeSteps();
+  const tDash = useTranslations("dashboard");
 
   return (
     <div className="space-y-5 pb-8">
       {/* Clean Age Switcher Pill Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted-foreground">
-          Tailored experience:{" "}
+          {tDash("tailoredExperience")}:{" "}
           <strong className="text-foreground">
             {AGE_CONFIGS[ageGroup].label} ({AGE_CONFIGS[ageGroup].ageRange})
           </strong>
@@ -38,7 +40,7 @@ export default function DashboardOverviewPage() {
         <div
           className="inline-flex rounded-2xl border border-border bg-card p-1 gap-1 shadow-sm"
           role="group"
-          aria-label="Switch age group experience"
+          aria-label={tDash("switchAge")}
         >
           {(["child", "teen", "adult"] as AgeGroup[]).map((group) => {
             const cfg = AGE_CONFIGS[group];

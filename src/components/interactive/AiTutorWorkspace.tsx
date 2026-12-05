@@ -8,12 +8,13 @@ import {
   Volume2,
   AlertTriangle,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
-import { SUPPORTED_LANGUAGES } from "@/lib/i18n";
-import { ragEngine } from "@/lib/rag/retriever";
+import { getSpeechLangCode } from "@/lib/i18n";
+import { TUTOR_SAMPLE_PROMPTS } from "@/lib/rag/multilingual-kb";
 import { speakText } from "@/lib/speech";
-import { SupportedLanguage } from "@/types/dashboard";
+import { LanguageSelector } from "@/components/layout/LanguageSelector";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,12 +28,13 @@ export function AiTutorWorkspace({
   initialLessonTitle,
   compact = false,
 }: AiTutorWorkspaceProps) {
+  const t = useTranslations("aiTutor");
+  const tLearning = useTranslations("learning");
   const {
     profile,
     ageGroup,
-    isOnline,
     accessibility,
-    updateAccessibility,
+    locale,
     tutorMessages,
     sendTutorMessage,
   } = useSafeSteps();
@@ -59,34 +61,21 @@ export function AiTutorWorkspace({
       {/* Slim Controls Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <select
-          aria-label="Current lesson context"
+          aria-label={t("contextLabel")}
           value={lessonContext}
           onChange={(e) => setLessonContext(e.target.value)}
           className="rounded-xl border border-input bg-background px-3 py-1.5 text-xs font-medium max-w-[230px]"
         >
-          <option value="">General {cfg.label} Topics</option>
+          <option value="">{t("generalTopics")} ({cfg.label})</option>
           {profile.lessons.map((l) => (
             <option key={l.id} value={l.title}>
-              Lesson: {l.title}
+              {l.title}
             </option>
           ))}
         </select>
 
         <div className="flex items-center gap-2">
-          <select
-            aria-label="Tutor language selector"
-            value={accessibility.language}
-            onChange={(e) =>
-              updateAccessibility({ language: e.target.value as SupportedLanguage })
-            }
-            className="rounded-xl border border-input bg-background px-2.5 py-1.5 text-xs font-medium"
-          >
-            {SUPPORTED_LANGUAGES.map((lang) => (
-              <option key={lang} value={lang}>
-                {lang}
-              </option>
-            ))}
-          </select>
+          <LanguageSelector variant="select" showIcon={false} />
 
           <Button
             type="button"
@@ -95,7 +84,7 @@ export function AiTutorWorkspace({
             onClick={() => setVoiceActive((v) => !v)}
           >
             <Mic className="h-3.5 w-3.5" />
-            {voiceActive ? "Voice On" : "Voice"}
+            {t("voiceInput")}
           </Button>
         </div>
       </div>
@@ -125,11 +114,11 @@ export function AiTutorWorkspace({
               {msg.unavailableNotice && (
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9b311b] dark:text-[#ffb4a2]">
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Verified Source Unavailable
+                  {t("verifiedSource")}
                 </div>
               )}
 
-              <p>{msg.text}</p>
+              <p className="whitespace-pre-line">{msg.text}</p>
 
               {msg.sources && msg.sources.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
@@ -150,10 +139,12 @@ export function AiTutorWorkspace({
               {msg.sender === "tutor" && (
                 <button
                   type="button"
-                  onClick={() => speakText(msg.text)}
+                  onClick={() =>
+                    speakText(msg.text, undefined, getSpeechLangCode(accessibility.language))
+                  }
                   className="inline-flex items-center gap-1 text-primary hover:underline"
                 >
-                  <Volume2 className="h-3 w-3" /> Listen
+                  <Volume2 className="h-3 w-3" /> {tLearning("readAloud")}
                 </button>
               )}
             </div>
@@ -163,36 +154,32 @@ export function AiTutorWorkspace({
 
       {/* Quick Prompts */}
       <div className="flex flex-wrap gap-1.5">
-        {profile.tutorSamplePrompts.map((prompt) => (
-          <button
-            key={prompt}
-            type="button"
-            onClick={() => sendTutorMessage(prompt, lessonContext || undefined)}
-            className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors text-left"
-          >
-            {prompt}
-          </button>
-        ))}
+        {(TUTOR_SAMPLE_PROMPTS[locale]?.[ageGroup] ?? profile.tutorSamplePrompts).map(
+          (prompt) => (
+            <button
+              key={prompt}
+              type="button"
+              onClick={() => sendTutorMessage(prompt, lessonContext || undefined)}
+              className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground hover:border-primary hover:text-primary transition-colors text-left"
+            >
+              {prompt}
+            </button>
+          )
+        )}
       </div>
 
       <form onSubmit={handleSubmit} className="flex gap-2">
         <Input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder={`Ask ${profile.mascotName} a question...`}
+          placeholder={t("placeholder")}
         />
-        <Button type="submit">
+        <Button type="submit" aria-label={t("send")}>
           <Send className="h-4 w-4" />
         </Button>
       </form>
 
-      <p className="text-[11px] text-muted-foreground">
-        {ragEngine.isLocalOfflineModelIntegrated
-          ? "Local offline RAG active."
-          : isOnline
-          ? "Simulated demo preview • Private to your profile • Not a therapist or emergency service."
-          : "Simulated offline knowledge preview • Private to your profile."}
-      </p>
+      <p className="text-[11px] text-muted-foreground">{t("prototypeNotice")}</p>
     </div>
   );
 }

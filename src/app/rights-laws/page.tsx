@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { CheckCircle2, ShieldAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -9,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 
 export default function RightsLawsPage() {
   const { profile, ageGroup } = useSafeSteps();
+  const tSupport = useTranslations("support");
   const cfg = AGE_CONFIGS[ageGroup];
   const [filterStatus, setFilterStatus] = useState<"all" | "verified" | "draft">("all");
 
@@ -25,10 +27,10 @@ export default function RightsLawsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-2xl font-bold tracking-tight">
-            Ethiopian Rights &amp; Laws
+            {tSupport("rightsTitle")}
           </h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Educational summaries for {cfg.label} ({cfg.ageRange}) — not formal legal advice.
+            {tSupport("rightsSubtitle")} ({cfg.label} • {cfg.ageRange})
           </p>
         </div>
 

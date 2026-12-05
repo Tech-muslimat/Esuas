@@ -20,8 +20,10 @@ import littleLearnersImg from "@assets/image copy.png";
 import knowYourRightsImg from "@assets/image copy 2.png";
 import campusWorkImg from "@assets/image copy 3.png";
 import homeFamilyImg from "@assets/image copy 4.png";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AdultTrack, AgeGroup } from "@/types/dashboard";
+import { LanguageSelector } from "@/components/layout/LanguageSelector";
 import {
   QuickExitButton,
   QuickExitOverlay,
@@ -31,6 +33,9 @@ import {
 function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const tAuth = useTranslations("auth");
+  const tCommon = useTranslations("common");
+  const tLanding = useTranslations("landing");
   const { enterLearningPath, parentEducator } = useSafeSteps();
   const { hiddenMode, activateQuickExit, restoreFromQuickExit } = useQuickExit();
 
@@ -63,19 +68,20 @@ function LoginContent() {
             <span>እሷስ</span>
           </Link>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <LanguageSelector variant="select" showIcon={false} />
             <Link
               href="/"
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#ead8e8] bg-white px-3.5 py-2 text-sm font-medium text-[#2b1a2e] no-underline transition-colors hover:bg-[#f1dff0]/60"
             >
               <ArrowLeft className="h-4 w-4" />
-              Back to Home
+              {tCommon("backToHome")}
             </Link>
             <Link
               href="/register"
               className="inline-block rounded-xl border border-[#7a2e7e] bg-[#7a2e7e] px-3.5 py-2 text-sm font-semibold text-white no-underline transition-opacity hover:opacity-95"
             >
-              Register
+              {tLanding("nav.register")}
             </Link>
             <QuickExitButton onClick={activateQuickExit} />
           </div>
@@ -85,14 +91,13 @@ function LoginContent() {
       <main className="mx-auto max-w-[980px] px-5 py-10 sm:py-14">
         <div className="text-center">
           <span className="inline-block rounded-full bg-[#f1dff0] px-3.5 py-1 text-[0.85rem] font-semibold text-[#7a2e7e]">
-            Private Demo Entry · No Password Needed
+            {tAuth("demoBadge")}
           </span>
           <h1 className="mt-3 text-[clamp(1.85rem,4vw,2.6rem)] font-extrabold leading-tight tracking-tight text-[#2b1a2e]">
-            Choose your learning path
+            {tAuth("loginTitle")}
           </h1>
           <p className="mx-auto mt-2 max-w-2xl text-[1.05rem] leading-relaxed text-[#6a566d]">
-            Pick your age group to enter እሷስ immediately. No account or personal details are
-            required, and each workspace keeps its progress isolated on your device.
+            {tAuth("loginSubtitle")}
           </p>
         </div>
 

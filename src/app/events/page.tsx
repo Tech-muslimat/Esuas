@@ -2,6 +2,7 @@
 
 import React from "react";
 import { CalendarHeart, MapPin, Radio, CheckCircle2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
 import { AGE_CONFIGS } from "@/lib/age-config";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -10,16 +11,17 @@ import { Button } from "@/components/ui/button";
 
 export default function EventsPage() {
   const { profile, ageGroup, toggleEventRsvp } = useSafeSteps();
+  const tCommunity = useTranslations("community");
   const cfg = AGE_CONFIGS[ageGroup];
 
   return (
     <div className="max-w-3xl space-y-6 pb-8">
       <div>
         <h2 className="font-display text-2xl font-bold tracking-tight">
-          Events &amp; GBV Prevention Campaigns
+          {tCommunity("eventsTitle")}
         </h2>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Workshops and community drives tailored for {cfg.label} ({cfg.ageRange}).
+          {cfg.label} ({cfg.ageRange})
         </p>
       </div>
 
