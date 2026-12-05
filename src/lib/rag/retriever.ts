@@ -160,7 +160,7 @@ function buildUnavailableFallback(ageGroup: AgeGroup, language: SupportedLanguag
     return `${langTag}I don't have a verified story card for that exact question yet! Remember: I am a learning helper, not a grown-up helper. If something makes you feel unsafe or confused, please talk to your parent, guardian, or teacher.`;
   }
   if (ageGroup === "adult") {
-    return `${langTag}Reliable verified information for that specific query is not available in the local Safe Steps knowledge pack. To avoid inventing legal articles or unverified advice, please consult the Rights & Laws section for reviewed summaries or seek a qualified legal-aid office.`;
+    return `${langTag}Reliable verified information for that specific query is not available in the local እሷስ knowledge pack. To avoid inventing legal articles or unverified advice, please consult the Rights & Laws section for reviewed summaries or seek a qualified legal-aid office.`;
   }
   return `${langTag}I don't have a verified lesson card answering that exact question in the local knowledge pack yet. I won't guess or invent legal details—try asking about consent, digital privacy, peer pressure, or check Help & Support if you need trusted guidance.`;
 }

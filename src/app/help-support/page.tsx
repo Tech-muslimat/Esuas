@@ -62,7 +62,7 @@ export default function HelpSupportPage() {
               </CardHeader>
               <CardContent>
                 <div className="rounded-xl bg-muted/40 px-3.5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-2">
-                  <CheckCircle2 className="h-4 w-4 text-teal-600 shrink-0" />
+                  <CheckCircle2 className="h-4 w-4 text-secondary shrink-0" />
                   <span>{res.contactLabel}</span>
                 </div>
               </CardContent>

@@ -365,7 +365,7 @@ export const childProfileData: AgeGroupProfile = {
     {
       id: "cp-1",
       anonymousAuthor: "SunnyLion5",
-      avatarColor: "bg-amber-500",
+      avatarColor: "bg-eswas-coral",
       category: "Personal Safety",
       content:
         "Today I drew my 5-finger Safe Helper hand with my mom and dad and put it on our wall!",

@@ -47,8 +47,21 @@ const config: Config = {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
+        eswas: {
+          ivory: "#fdf8fc",
+          lavender: "#f6e9f4",
+          lavenderTint: "#f1dff0",
+          plum: "#7a2e7e",
+          teal: "#0e7c86",
+          tealTint: "#e0f3f4",
+          coral: "#e8664a",
+          coralTint: "#fde6df",
+          ink: "#2b1a2e",
+          mutedInk: "#6a566d",
+          border: "#ead8e8",
+        },
         amber: {
-          warm: "#F59E0B",
+          warm: "#e8664a",
         },
       },
       borderRadius: {
@@ -57,8 +70,8 @@ const config: Config = {
         sm: "calc(var(--radius) - 4px)",
       },
       boxShadow: {
-        soft: "0 2px 12px -2px rgba(15, 23, 42, 0.06), 0 1px 4px -1px rgba(15, 23, 42, 0.04)",
-        card: "0 4px 20px -4px rgba(79, 70, 229, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04)",
+        soft: "0 2px 12px -2px rgba(43, 26, 46, 0.06), 0 1px 4px -1px rgba(43, 26, 46, 0.04)",
+        card: "0 6px 22px -4px rgba(122, 46, 126, 0.10), 0 2px 6px -1px rgba(43, 26, 46, 0.04)",
       },
     },
   },

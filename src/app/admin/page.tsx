@@ -43,7 +43,7 @@ export default function AdminAggregateDashboardPage() {
           <p className="text-sm text-muted-foreground mt-0.5">{fc.admin.subtitle}</p>
         </div>
         <Badge variant="outline">
-          <Lock className="h-3 w-3 text-teal-600" />
+          <Lock className="h-3 w-3 text-secondary" />
           Demo • Anonymous Aggregates Only
         </Badge>
       </div>
@@ -65,7 +65,7 @@ export default function AdminAggregateDashboardPage() {
               <p className="text-xs text-muted-foreground">Level 1–3 Completions</p>
               <p className="font-display text-2xl font-bold mt-1">86</p>
             </div>
-            <CheckCircle2 className="h-6 w-6 text-teal-600" />
+            <CheckCircle2 className="h-6 w-6 text-secondary" />
           </CardContent>
         </Card>
         <Card>
@@ -74,7 +74,7 @@ export default function AdminAggregateDashboardPage() {
               <p className="text-xs text-muted-foreground">Weekly Missions Done (Session)</p>
               <p className="font-display text-2xl font-bold mt-1">{completedMissionsCount}</p>
             </div>
-            <BarChart3 className="h-6 w-6 text-amber-500" />
+            <BarChart3 className="h-6 w-6 text-eswas-coral" />
           </CardContent>
         </Card>
       </div>
@@ -110,7 +110,7 @@ export default function AdminAggregateDashboardPage() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-500" />
+              <AlertTriangle className="h-4 w-4 text-eswas-coral" />
               {fc.admin.mostMissed}
             </CardTitle>
             <CardDescription>

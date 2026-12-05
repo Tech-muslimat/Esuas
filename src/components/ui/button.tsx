@@ -18,7 +18,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         amber:
-          "bg-amber-400 text-slate-950 shadow-sm hover:bg-amber-300",
+          "bg-eswas-coral text-eswas-ink font-bold shadow-sm hover:bg-[#ed785f]",
       },
       size: {
         default: "h-10 px-4 py-2",

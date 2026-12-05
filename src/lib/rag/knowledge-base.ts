@@ -4,7 +4,7 @@ export const APPROVED_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
   {
     id: "kb-child-autonomy",
     title: "Body Autonomy & Safe Touch Rules",
-    sourceDoc: "Safe Steps Child Safety Curriculum • Module 1",
+    sourceDoc: "Eswas Child Safety Curriculum • Module 1",
     ageScope: "child",
     keywords: ["body", "hug", "touch", "boss", "private", "swimsuit", "no", "voice"],
     content:
@@ -16,7 +16,7 @@ export const APPROVED_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
   {
     id: "kb-child-secrets",
     title: "Happy Surprises vs. Unsafe Secrets",
-    sourceDoc: "Safe Steps Child Safety Curriculum • Module 1",
+    sourceDoc: "Eswas Child Safety Curriculum • Module 1",
     ageScope: "child",
     keywords: ["secret", "surprise", "scared", "helper", "lost", "parent", "teacher", "adult"],
     content:
@@ -28,7 +28,7 @@ export const APPROVED_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
   {
     id: "kb-teen-consent",
     title: "Enthusiastic Consent & Reversing Decisions",
-    sourceDoc: "Safe Steps Youth Curriculum • Healthy Relationships",
+    sourceDoc: "Eswas Youth Curriculum • Healthy Relationships",
     ageScope: "teen",
     keywords: ["consent", "boundary", "boundaries", "yes", "no", "change", "mind", "friendship"],
     content:
@@ -40,7 +40,7 @@ export const APPROVED_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
   {
     id: "kb-teen-cyber",
     title: "Digital Privacy, Passwords & Online Coercion",
-    sourceDoc: "Safe Steps Youth Curriculum • Digital Safety",
+    sourceDoc: "Eswas Youth Curriculum • Digital Safety",
     ageScope: "teen",
     keywords: ["password", "cyber", "online", "photo", "image", "chat", "secret", "privacy", "block", "harass"],
     content:
@@ -52,7 +52,7 @@ export const APPROVED_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
   {
     id: "kb-teen-bystander",
     title: "Safe Bystander Support (Distract, Delegate, Check In)",
-    sourceDoc: "Safe Steps Youth Curriculum • Peer Pressure & Bystander Action",
+    sourceDoc: "Eswas Youth Curriculum • Peer Pressure & Bystander Action",
     ageScope: "teen",
     keywords: ["friend", "classmate", "peer", "pressure", "bystander", "bullying", "mock", "help"],
     content:
@@ -64,7 +64,7 @@ export const APPROVED_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
   {
     id: "kb-adult-constitution",
     title: "FDRE Constitution Article 35 & Revised Family Code",
-    sourceDoc: "Safe Steps Adult Legal Literacy • Verified Summary",
+    sourceDoc: "Eswas Adult Legal Literacy • Verified Summary",
     ageScope: "adult",
     keywords: ["35", "constitution", "law", "legal", "marriage", "18", "family", "property", "women", "rights", "ethiopia"],
     content:
@@ -76,7 +76,7 @@ export const APPROVED_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
   {
     id: "kb-adult-criminal",
     title: "Ethiopian Criminal Code Protections & Economic/Emotional GBV",
-    sourceDoc: "Safe Steps Adult Prevention Curriculum • Forms of GBV",
+    sourceDoc: "Eswas Adult Prevention Curriculum • Forms of GBV",
     ageScope: "adult",
     keywords: ["economic", "emotion", "gbv", "violence", "criminal", "domestic", "fgm", "abduction", "coercion"],
     content:
@@ -88,7 +88,7 @@ export const APPROVED_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
   {
     id: "kb-adult-survivor-support",
     title: "Survivor-Centered First-Line Support & One-Stop Centers",
-    sourceDoc: "Safe Steps Adult Support Guide • Survivor-Centered Practice",
+    sourceDoc: "Eswas Adult Support Guide • Survivor-Centered Practice",
     ageScope: "adult",
     keywords: ["survivor", "disclos", "support", "referral", "hospital", "one-stop", "listen", "confidential"],
     content:
@@ -99,14 +99,14 @@ export const APPROVED_KNOWLEDGE_DOCS: KnowledgeDocument[] = [
   },
   {
     id: "kb-general-boundaries",
-    title: "Safe Steps Purpose & Non-Clinical Scope",
-    sourceDoc: "Safe Steps Platform Safety Charter",
+    title: "እሷስ Purpose & Non-Clinical Scope",
+    sourceDoc: "Eswas Platform Safety Charter",
     ageScope: "all",
-    keywords: ["safe steps", "platform", "emergency", "therapy", "counseling", "offline"],
+    keywords: ["eswas", "እሷስ", "platform", "emergency", "therapy", "counseling", "offline"],
     content:
-      "Safe Steps is an educational platform—not a therapist, investigator, or emergency dispatch service. It never pressures learners to share personal experiences and keeps learning reflections private.",
+      "እሷስ is an educational platform—not a therapist, investigator, or emergency dispatch service. It never pressures learners to share personal experiences and keeps learning reflections private.",
     simpleContent:
-      "Safe Steps helps you learn safely. For urgent real-world help, speak with a trusted adult or verified local support service.",
+      "እሷስ helps you learn safely. For urgent real-world help, speak with a trusted adult or verified local support service.",
     verifiedEducational: true,
   },
 ];

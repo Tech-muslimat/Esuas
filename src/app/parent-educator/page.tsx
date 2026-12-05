@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Lock,
   KeyRound,
@@ -14,15 +15,19 @@ import {
   Cat,
   MessageSquareHeart,
   XCircle,
+  Plus,
+  Users,
+  Play,
 } from "lucide-react";
-import { getInitialProfileForAge } from "@/data";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
+import { CHILD_PATH_META } from "@/data/child-paths";
 import { AGE_CONFIGS } from "@/lib/age-config";
 import { getFamilyClubMessages } from "@/lib/i18n";
 import {
   AgeGroup,
   ChildAgeBand,
   ChildAvatarId,
+  ChildLearningPath,
   SupportedLanguage,
 } from "@/types/dashboard";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -51,6 +56,7 @@ const AVATAR_OPTIONS: {
 ];
 
 export default function ParentEducatorPage() {
+  const router = useRouter();
   const {
     parentEducator,
     updateParentEducator,
@@ -59,10 +65,15 @@ export default function ParentEducatorPage() {
     toggleMissionComplete,
     safetyAlerts,
     acknowledgeSafetyAlert,
-    ageGroup,
-    profile,
     accessibility,
     updateAccessibility,
+    managedChildren,
+    activeChild,
+    selectActiveChild,
+    addManagedChild,
+    setChildLearningPath,
+    getChildCompletionSummary,
+    enterLearningPath,
   } = useSafeSteps();
 
   const fc = getFamilyClubMessages(accessibility.language);
@@ -73,19 +84,62 @@ export default function ParentEducatorPage() {
   const [familyPin, setFamilyPin] = useState(parentEducator.agePasscodes.child);
   const [familySaved, setFamilySaved] = useState(false);
 
+  const [showAddChild, setShowAddChild] = useState(false);
+  const [newChildNickname, setNewChildNickname] = useState("");
+  const [newChildAge, setNewChildAge] = useState("7");
+  const [newChildPath, setNewChildPath] = useState<ChildLearningPath | "">("");
+  const [newChildAvatar, setNewChildAvatar] = useState<ChildAvatarId>("star");
+  const [addChildError, setAddChildError] = useState<string | null>(null);
+
   const [passcodes, setPasscodes] = useState<Record<AgeGroup, string>>(
     parentEducator.agePasscodes
   );
   const [passcodeSaved, setPasscodeSaved] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
 
-  const childOverview = ageGroup === "child" ? profile : getInitialProfileForAge("child");
-  const childCompleted = childOverview.lessons.filter((l) => l.status === "completed").length;
-  const childPct = Math.round(
-    (childCompleted / Math.max(1, childOverview.lessons.length)) * 100
-  );
+  const primaryChild = activeChild ?? managedChildren[0] ?? null;
+  const primarySummary = primaryChild
+    ? getChildCompletionSummary(primaryChild.id)
+    : { completed: 0, total: 4, percent: 0 };
+  const childCompleted = primarySummary.completed;
+  const childPct = primarySummary.percent;
 
   const activeAlerts = safetyAlerts.filter((a) => !a.acknowledged);
+
+  const handleAddChildSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setAddChildError(null);
+    const trimmed = newChildNickname.trim();
+    const ageNum = Number(newChildAge);
+    if (!trimmed) {
+      setAddChildError("Please enter your child's name or nickname.");
+      return;
+    }
+    if (Number.isNaN(ageNum) || ageNum < 5 || ageNum > 10) {
+      setAddChildError("Little Learners age must be between 5 and 10.");
+      return;
+    }
+    if (!newChildPath) {
+      setAddChildError("Please select Girls' Learning Path or Boys' Learning Path.");
+      return;
+    }
+    addManagedChild({
+      nickname: trimmed,
+      age: ageNum,
+      learningPath: newChildPath,
+      avatarId: newChildAvatar,
+    });
+    setNewChildNickname("");
+    setNewChildAge("7");
+    setNewChildPath("");
+    setShowAddChild(false);
+  };
+
+  const handleOpenChildView = (childId: string) => {
+    selectActiveChild(childId);
+    enterLearningPath("child");
+    router.push("/dashboard");
+  };
 
   const handleSaveFamily = (e: React.FormEvent) => {
     e.preventDefault();
@@ -146,16 +200,16 @@ export default function ParentEducatorPage() {
             </button>
           ))}
           <Button variant="outline" size="sm" onClick={() => setHelpOpen(true)}>
-            <LifeBuoy className="h-4 w-4 text-teal-600" />
+            <LifeBuoy className="h-4 w-4 text-secondary" />
             {fc.parent.needHelp}
           </Button>
         </div>
       </div>
 
       {/* Privacy Guarantee */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-teal-200 dark:border-teal-500/30 bg-teal-50/50 dark:bg-teal-950/20 px-4 py-3 text-xs">
-        <span className="inline-flex items-center gap-2 text-teal-900 dark:text-teal-200">
-          <Lock className="h-4 w-4 text-teal-600 shrink-0" />
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-secondary/25 dark:border-secondary/30 bg-eswas-tealTint/60 dark:bg-secondary/15 px-4 py-3 text-xs">
+        <span className="inline-flex items-center gap-2 text-eswas-ink dark:text-[#a7f3f8]">
+          <Lock className="h-4 w-4 text-secondary shrink-0" />
           Nickname &amp; avatar only. Private teen/adult chats and reflections are never visible here.
         </span>
         <Badge variant="amber">
@@ -166,10 +220,10 @@ export default function ParentEducatorPage() {
 
       {/* Rule-Based Gentle Coaching Prompts (Zero AI) */}
       {activeAlerts.length > 0 && (
-        <Card className="border-amber-300 dark:border-amber-500/40 bg-amber-50/60 dark:bg-amber-950/20">
+        <Card className="border-eswas-coral/40 dark:border-accent/40 bg-eswas-coralTint/55 dark:bg-accent/15">
           <CardHeader className="pb-2">
             <CardTitle className="text-base flex items-center gap-2">
-              <MessageSquareHeart className="h-4 w-4 text-amber-600" />
+              <MessageSquareHeart className="h-4 w-4 text-eswas-coral" />
               {fc.parent.gentlePromptTitle} (Rule-Based)
             </CardTitle>
             <CardDescription>
@@ -180,7 +234,7 @@ export default function ParentEducatorPage() {
             {activeAlerts.map((alert) => (
               <div
                 key={alert.id}
-                className="rounded-xl border border-amber-200 bg-card p-4 space-y-2"
+                className="rounded-xl border border-eswas-coral/30 bg-card p-4 space-y-2"
               >
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold">{alert.title}</p>
@@ -292,7 +346,7 @@ export default function ParentEducatorPage() {
                   {fc.familySetup.saveButton}
                 </Button>
                 {familySaved && (
-                  <span className="inline-flex items-center gap-1 text-xs text-teal-700 dark:text-teal-300">
+                  <span className="inline-flex items-center gap-1 text-xs text-secondary">
                     <CheckCircle2 className="h-3.5 w-3.5" /> Saved
                   </span>
                 )}
@@ -305,13 +359,14 @@ export default function ParentEducatorPage() {
           <Card>
             <CardHeader className="pb-2.5">
               <CardTitle className="text-base">
-                Child Progress ({childOverview.learnerFirstName} • Ages {parentEducator.childAgeBand})
+                Child Progress ({primaryChild?.nickname ?? parentEducator.familyNickname} • Ages{" "}
+                {primaryChild?.age ?? parentEducator.childAgeBand})
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>
-                  {childCompleted} of {childOverview.lessons.length} levels completed
+                  {childCompleted} of {primarySummary.total} lessons completed
                 </span>
                 <span>{childPct}%</span>
               </div>
@@ -360,7 +415,7 @@ export default function ParentEducatorPage() {
                     Update PINs
                   </Button>
                   {passcodeSaved && (
-                    <span className="text-xs text-teal-700 dark:text-teal-300">Saved</span>
+                    <span className="text-xs text-secondary">Saved</span>
                   )}
                 </div>
               </form>
@@ -368,6 +423,234 @@ export default function ParentEducatorPage() {
           </Card>
         </div>
       </div>
+
+      {/* Children & Learning Paths */}
+      <Card className="border-primary/20">
+        <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
+          <div>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Users className="h-5 w-5 text-primary" />
+              Children &amp; Learning Paths (Ages 5–10)
+            </CardTitle>
+            <CardDescription className="text-xs mt-0.5">
+              Assign or switch each child&apos;s Girls&apos; or Boys&apos; Learning Path and view
+              overall lesson completion. Individual quiz choices remain private.
+            </CardDescription>
+          </div>
+          <Button
+            type="button"
+            size="sm"
+            variant={showAddChild ? "outline" : "default"}
+            onClick={() => {
+              setAddChildError(null);
+              setShowAddChild((prev) => !prev);
+            }}
+          >
+            <Plus className="h-4 w-4" />
+            {showAddChild ? "Close Form" : "Add Child Profile"}
+          </Button>
+        </CardHeader>
+
+        <CardContent className="space-y-4">
+          {showAddChild && (
+            <form
+              onSubmit={handleAddChildSubmit}
+              className="space-y-4 rounded-2xl border border-border bg-muted/25 p-4"
+            >
+              <p className="text-sm font-bold text-foreground">Create Another Child Profile</p>
+              {addChildError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+                >
+                  {addChildError}
+                </div>
+              )}
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    Name or Nickname *
+                  </label>
+                  <Input
+                    maxLength={24}
+                    value={newChildNickname}
+                    onChange={(e) => setNewChildNickname(e.target.value)}
+                    placeholder="e.g., Beka or Hana"
+                    className="bg-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-muted-foreground">
+                    Age (5–10) *
+                  </label>
+                  <Input
+                    type="number"
+                    min={5}
+                    max={10}
+                    value={newChildAge}
+                    onChange={(e) => setNewChildAge(e.target.value)}
+                    className="bg-white"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-muted-foreground">Avatar</label>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {AVATAR_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setNewChildAvatar(opt.id)}
+                        className={`h-10 rounded-xl border text-xs font-semibold ${
+                          newChildAvatar === opt.id
+                            ? "border-primary bg-primary/10 text-primary"
+                            : "border-border bg-white text-muted-foreground"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-muted-foreground">
+                  Learning Path *
+                </label>
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {(["girls", "boys"] as ChildLearningPath[]).map((pathKey) => {
+                    const meta = CHILD_PATH_META[pathKey];
+                    const selected = newChildPath === pathKey;
+                    const isGirls = pathKey === "girls";
+                    return (
+                      <button
+                        key={pathKey}
+                        type="button"
+                        onClick={() => setNewChildPath(pathKey)}
+                        className={`flex items-start gap-2.5 rounded-xl border p-3 text-left transition ${
+                          selected
+                            ? isGirls
+                              ? "border-[#7a2e7e] bg-[#f6e9f4]"
+                              : "border-[#0e7c86] bg-[#e0f3f4]/80"
+                            : "border-border bg-white hover:border-primary/40"
+                        }`}
+                      >
+                        <span className="text-lg" aria-hidden="true">
+                          {meta.emoji}
+                        </span>
+                        <span>
+                          <span className="block text-xs font-bold text-foreground">
+                            {meta.title}
+                          </span>
+                          <span className="block text-[11px] text-muted-foreground">
+                            {meta.shortDescription}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setShowAddChild(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm">
+                  Save Child Profile
+                </Button>
+              </div>
+            </form>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-2">
+            {managedChildren.map((child) => {
+              const summary = getChildCompletionSummary(child.id);
+              const meta = child.learningPath ? CHILD_PATH_META[child.learningPath] : null;
+              const isSelected = primaryChild?.id === child.id;
+              return (
+                <div
+                  key={child.id}
+                  className={`rounded-2xl border p-4 space-y-3 transition ${
+                    isSelected
+                      ? "border-primary/40 bg-primary/5"
+                      : "border-border bg-white"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg" aria-hidden="true">
+                          {meta ? meta.emoji : "🌱"}
+                        </span>
+                        <h4 className="font-display text-sm font-bold text-foreground">
+                          {child.nickname}
+                        </h4>
+                        <Badge variant="outline" className="text-[10px]">
+                          Age {child.age}
+                        </Badge>
+                      </div>
+                      <p className="mt-0.5 text-xs font-medium text-muted-foreground">
+                        {meta
+                          ? meta.title
+                          : "Shared Safety Foundation (choose a path below)"}
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => handleOpenChildView(child.id)}
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      Open Child View
+                    </Button>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      <span>
+                        {summary.completed} of {summary.total} lessons completed
+                      </span>
+                      <span className="font-semibold text-foreground">{summary.percent}%</span>
+                    </div>
+                    <Progress value={summary.percent} />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/60">
+                    <span className="text-[11px] font-medium text-muted-foreground">
+                      Learning path:
+                    </span>
+                    <div className="flex gap-1.5">
+                      {(["girls", "boys"] as ChildLearningPath[]).map((pathKey) => {
+                        const pathMeta = CHILD_PATH_META[pathKey];
+                        const active = child.learningPath === pathKey;
+                        return (
+                          <button
+                            key={pathKey}
+                            type="button"
+                            onClick={() => setChildLearningPath(child.id, pathKey)}
+                            className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
+                              active
+                                ? pathKey === "girls"
+                                  ? "border-[#7a2e7e] bg-[#f1dff0] text-[#7a2e7e]"
+                                  : "border-[#0e7c86] bg-[#d5eff1] text-[#0e7c86]"
+                                : "border-border bg-white text-muted-foreground hover:border-primary/40"
+                            }`}
+                          >
+                            {pathMeta.emoji} {pathMeta.badgeLabel}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Weekly Family Missions */}
       <div className="space-y-4">
@@ -430,8 +713,8 @@ export default function ParentEducatorPage() {
                   </div>
 
                   <div className="grid gap-3 md:grid-cols-2">
-                    <div className="rounded-xl border border-teal-200/70 dark:border-teal-500/25 p-3.5 space-y-1.5">
-                      <p className="text-xs font-bold text-teal-700 dark:text-teal-300 flex items-center gap-1.5">
+                    <div className="rounded-xl border border-secondary/30 dark:border-secondary/30 bg-eswas-tealTint/30 dark:bg-secondary/10 p-3.5 space-y-1.5">
+                      <p className="text-xs font-bold text-secondary flex items-center gap-1.5">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         {fc.parent.whatToSay}
                       </p>
@@ -441,8 +724,8 @@ export default function ParentEducatorPage() {
                         ))}
                       </ul>
                     </div>
-                    <div className="rounded-xl border border-rose-200/70 dark:border-rose-500/25 p-3.5 space-y-1.5">
-                      <p className="text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5">
+                    <div className="rounded-xl border border-eswas-coral/35 dark:border-accent/35 bg-eswas-coralTint/30 dark:bg-accent/10 p-3.5 space-y-1.5">
+                      <p className="text-xs font-bold text-[#9b311b] dark:text-[#ffb4a2] flex items-center gap-1.5">
                         <XCircle className="h-3.5 w-3.5" />
                         {fc.parent.whatToAvoid}
                       </p>
@@ -471,7 +754,7 @@ export default function ParentEducatorPage() {
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3 text-xs sm:text-sm">
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-500/30 dark:bg-amber-950/20 p-3.5">
+            <div className="rounded-xl border border-eswas-coral/35 bg-eswas-coralTint/65 dark:border-accent/35 dark:bg-accent/15 p-3.5">
               <strong>[Placeholder — National / Regional Helpline]</strong>
               <p className="text-muted-foreground mt-1">
                 Verify official hotline number with Ministry of Women &amp; Social Affairs or local

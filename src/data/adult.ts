@@ -318,7 +318,7 @@ export const adultProfileData: AgeGroupProfile = {
     {
       id: "ap-1",
       anonymousAuthor: "AdvocateBirch24",
-      avatarColor: "bg-slate-700",
+      avatarColor: "bg-primary",
       category: "Community Prevention",
       content:
         "Hosting a weekend neighborhood reading circle using the offline PDF summary of Article 35 helped spark thoughtful dialogue among both men and women.",
@@ -345,7 +345,7 @@ export const adultProfileData: AgeGroupProfile = {
     {
       id: "ap-2",
       anonymousAuthor: "HarborStone51",
-      avatarColor: "bg-teal-700",
+      avatarColor: "bg-secondary",
       category: "Healthy Relationships",
       content:
         "Clear, calm conflict resolution takes practice—especially unlearning the idea that shouting equals authority.",
@@ -359,7 +359,7 @@ export const adultProfileData: AgeGroupProfile = {
     {
       id: "ap-3",
       anonymousAuthor: "CedarLight07",
-      avatarColor: "bg-indigo-700",
+      avatarColor: "bg-eswas-plum",
       category: "Education and Awareness",
       content:
         "Can someone verify if our local clinic offers One-Stop referrals? Contact details could help people here.",
@@ -470,7 +470,7 @@ export const adultProfileData: AgeGroupProfile = {
       name: "Official Support & Emergency Verification Notice",
       role: "Important Prototype Disclosure",
       description:
-        "Safe Steps does not fabricate helpline numbers or claim unverified organizations are active. Before production deployment, administrators must populate and verify official regional hotlines, One-Stop Centers, and registered Ethiopian legal-aid NGOs.",
+        "እሷስ does not fabricate helpline numbers or claim unverified organizations are active. Before production deployment, administrators must populate and verify official regional hotlines, One-Stop Centers, and registered Ethiopian legal-aid NGOs.",
       contactLabel: "[Placeholder: Populate verified official national & regional numbers]",
       availability: "Verify via official Ministry / hospital directories",
       isVerificationNotice: true,

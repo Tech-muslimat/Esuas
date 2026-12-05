@@ -41,7 +41,7 @@ export default function LessonDetailPage() {
     return (
       <Card className="max-w-xl mx-auto mt-8">
         <CardHeader>
-          <div className="flex items-center gap-2 text-amber-600 mb-2">
+          <div className="flex items-center gap-2 text-eswas-coral mb-2">
             <Lock className="h-5 w-5" />
             <span className="text-xs font-semibold uppercase">Lesson Locked</span>
           </div>

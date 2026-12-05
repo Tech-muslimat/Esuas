@@ -171,7 +171,7 @@ export function buildInitialTutorGreeting(
     return {
       id: "tutor-welcome-adult",
       sender: "tutor",
-      text: `Hello ${profile.learnerFirstName}. I'm ${profile.mascotName}, your Safe Steps learning companion. Ask about Ethiopian constitutional protections, prevention strategies, or survivor-centered referrals. (Simulated local demo — not legal advice or clinical counseling.)`,
+      text: `Hello ${profile.learnerFirstName}. I'm ${profile.mascotName}, your እሷስ learning companion. Ask about Ethiopian constitutional protections, prevention strategies, or survivor-centered referrals. (Simulated local demo — not legal advice or clinical counseling.)`,
       timestamp: "Just now",
       sourceMode: mode,
       language: "English",
@@ -180,7 +180,7 @@ export function buildInitialTutorGreeting(
   return {
     id: "tutor-welcome-teen",
     sender: "tutor",
-    text: `Hey ${profile.learnerFirstName}! I'm ${profile.mascotName}, your Safe Steps companion. Ask about consent, cyber safety, peer pressure, or supporting a friend. Conversations stay private on this profile. (Simulated local demo — not a therapist or emergency service.)`,
+    text: `Hey ${profile.learnerFirstName}! I'm ${profile.mascotName}, your እሷስ companion. Ask about consent, cyber safety, peer pressure, or supporting a friend. Conversations stay private on this profile. (Simulated local demo — not a therapist or emergency service.)`,
     timestamp: "Just now",
     sourceMode: mode,
     language: "English",

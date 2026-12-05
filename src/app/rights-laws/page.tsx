@@ -86,7 +86,7 @@ export default function RightsLawsPage() {
                 <ul className="space-y-1.5 text-xs sm:text-sm text-muted-foreground">
                   {item.keyProtections.map((prot) => (
                     <li key={prot} className="flex items-start gap-2">
-                      <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-600 mt-0.5" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-secondary mt-0.5" />
                       <span>{prot}</span>
                     </li>
                   ))}

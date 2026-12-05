@@ -366,7 +366,7 @@ export const teenProfileData: AgeGroupProfile = {
     {
       id: "tb-1",
       title: "First Lesson",
-      description: "Completed your first Safe Steps awareness lesson.",
+      description: "Completed your first እሷስ awareness lesson.",
       earned: true,
       earnedDate: "Nov 25",
       iconName: "sparkles",
@@ -411,7 +411,7 @@ export const teenProfileData: AgeGroupProfile = {
     {
       id: "tp-1",
       anonymousAuthor: "QuietCedar42",
-      avatarColor: "bg-indigo-500",
+      avatarColor: "bg-primary",
       category: "Digital Safety",
       content:
         "Turning off read receipts and keeping my account private helped me stop stressing when classmates expect instant replies late at night.",
@@ -438,7 +438,7 @@ export const teenProfileData: AgeGroupProfile = {
     {
       id: "tp-2",
       anonymousAuthor: "BrightAcacia11",
-      avatarColor: "bg-teal-600",
+      avatarColor: "bg-secondary",
       category: "Healthy Relationships",
       content:
         "How do you handle a group chat where people start making mean jokes about someone who isn't in the chat? I don't want to stay silent.",
@@ -459,7 +459,7 @@ export const teenProfileData: AgeGroupProfile = {
     {
       id: "tp-3",
       anonymousAuthor: "SilverReed88",
-      avatarColor: "bg-violet-600",
+      avatarColor: "bg-eswas-plum",
       category: "Personal Safety",
       content:
         "The consent lesson reminded me that changing your mind halfway through a plan is totally okay. Real friends respect that.",
@@ -559,7 +559,7 @@ export const teenProfileData: AgeGroupProfile = {
       name: "Official Local Emergency & Helpline Directory",
       role: "Verification Required Before Live Deployment",
       description:
-        "Demo prototype notice: Safe Steps does not display unverified or fictional hotline numbers. In production, this directory displays officially verified national emergency numbers and registered Ethiopian support organizations.",
+        "Demo prototype notice: እሷስ does not display unverified or fictional hotline numbers. In production, this directory displays officially verified national emergency numbers and registered Ethiopian support organizations.",
       contactLabel: "[Placeholder: Verify official local helpline before deployment]",
       availability: "Verify with official regional directory",
       isVerificationNotice: true,

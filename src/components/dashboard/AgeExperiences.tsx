@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
   Flame,
   Play,
   Sparkles,
-  Volume2,
   MessageCircle,
   Scale,
   LifeBuoy,
@@ -18,11 +17,10 @@ import {
   ShieldCheck,
   Lock,
   CheckCircle2,
-  Hand,
   Lightbulb,
 } from "lucide-react";
 import { useSafeSteps } from "@/hooks/useSafeStepsStore";
-import { speakText } from "@/lib/speech";
+import { ChildLearningPath, LessonItem } from "@/types/dashboard";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +33,10 @@ import {
 } from "./Illustrations";
 import { LearningPathPreview } from "./LearningPathPreview";
 import { LessonQuizModal } from "@/components/interactive/LessonQuizModal";
+import { ChildProfileSwitcherBar } from "./child/ChildSharedWidgets";
+import { GirlsDashboard } from "./child/GirlsDashboard";
+import { BoysDashboard } from "./child/BoysDashboard";
+import { LegacyChildDashboard } from "./child/LegacyChildDashboard";
 
 /* -------------------------------------------------------------------------- */
 /* Reusable Interactive GBV Myth vs. Reality Card                             */
@@ -59,7 +61,7 @@ function MythVsRealityCard({
       <CardContent className="p-5 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-primary">
-            <Lightbulb className="h-3.5 w-3.5 text-amber-500" />
+            <Lightbulb className="h-3.5 w-3.5 text-eswas-coral" />
             Quick GBV Awareness Check
           </span>
           {picked && (
@@ -103,189 +105,76 @@ function MythVsRealityCard({
 }
 
 /* -------------------------------------------------------------------------- */
-/* 1. CHILDREN (5-10): Premium Storybook Body-Safety & Respect Experience     */
+/* 1. CHILDREN (5-10): Learning-Path Dispatcher (Girls / Boys / Legacy)       */
 /* -------------------------------------------------------------------------- */
-const SAFE_HELPERS = [
-  { label: "Parent", tip: "You can always tell Mom or Dad if anything feels scary." },
-  { label: "Grandparent", tip: "Grandparents love keeping you safe and listening." },
-  { label: "Teacher", tip: "Teachers at school are safe grown-ups who help." },
-  { label: "Aunt / Uncle", tip: "Trusted family members help when you speak up." },
-  { label: "Safe Adult", tip: "Keep telling safe adults until someone listens!" },
-];
-
 export function ChildOverview() {
-  const { profile } = useSafeSteps();
-  const [lessonOpen, setLessonOpen] = useState(false);
-  const [selectedHelper, setSelectedHelper] = useState<number>(0);
+  const {
+    profile,
+    activeChild,
+    managedChildren,
+    selectActiveChild,
+    setChildLearningPath,
+    chooseLegacyChildPath,
+  } = useSafeSteps();
+  const [selectedLesson, setSelectedLesson] = useState<LessonItem | null>(null);
 
-  const activeStory =
-    profile.lessons.find((l) => l.status === "current") ?? profile.lessons[0];
-  const overallPct = Math.round(
-    profile.lessons.reduce((sum, l) => sum + l.progressPercent, 0) /
-      Math.max(1, profile.lessons.length)
-  );
+  useEffect(() => {
+    setSelectedLesson(null);
+  }, [activeChild?.id]);
+
+  const childName = activeChild?.nickname ?? profile.learnerFirstName;
+  const learningPath = activeChild?.learningPath;
+  const childKey = activeChild?.id ?? "legacy-child";
+
+  const handleAssignChildPath = (path: ChildLearningPath) => {
+    if (activeChild) {
+      setChildLearningPath(activeChild.id, path);
+    } else {
+      chooseLegacyChildPath(path);
+    }
+  };
 
   return (
     <div className="space-y-6">
-      {/* Storybook Hero */}
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br from-indigo-600 via-violet-600 to-teal-500 p-6 sm:p-8 text-white shadow-xl"
-      >
-        <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-amber-300/20 blur-3xl" />
-        <div className="relative flex flex-col sm:flex-row items-center justify-between gap-6">
-          <div className="space-y-3.5 text-center sm:text-left max-w-xl">
-            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 backdrop-blur-sm px-3.5 py-1 text-xs font-bold">
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              {profile.xpTotal} Stars • {profile.streakDays}-Day Streak
-            </div>
+      <ChildProfileSwitcherBar
+        managedChildren={managedChildren}
+        activeChildId={activeChild?.id ?? null}
+        onSelectChild={(childId) => {
+          setSelectedLesson(null);
+          selectActiveChild(childId);
+        }}
+      />
 
-            <h2 className="font-display text-2xl sm:text-3xl font-bold leading-tight">
-              Hi {profile.learnerFirstName}! Your Body &amp; Safety Adventure
-            </h2>
-            <p className="text-sm sm:text-base text-white/90">
-              Learn respect, safe boundaries, and who your trusted grown-up helpers are with{" "}
-              <strong>{profile.mascotName}</strong>.
-            </p>
-
-            <div className="flex flex-wrap justify-center sm:justify-start gap-3 pt-1">
-              <Button
-                variant="amber"
-                size="lg"
-                className="rounded-2xl font-bold shadow-[0_4px_0_0_#d97706] hover:-translate-y-0.5 transition-transform"
-                onClick={() => setLessonOpen(true)}
-              >
-                <Play className="h-4 w-4 fill-current" />
-                Play: {activeStory.title}
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                className="rounded-2xl bg-white/15 border-white/30 text-white hover:bg-white/25"
-                onClick={() =>
-                  speakText(`Hi ${profile.learnerFirstName}! ${profile.mascotGreeting}`)
-                }
-              >
-                <Volume2 className="h-4 w-4" />
-                Listen
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-4 shrink-0">
-            <ProgressRing value={overallPct} label="Stories" />
-            <MascotIllustration ageGroup="child" />
-          </div>
-        </div>
-      </motion.div>
-
-      <div className="grid gap-6 lg:grid-cols-12 items-start">
-        <div className="lg:col-span-7 space-y-6">
-          <LearningPathPreview compact />
-        </div>
-
-        <div className="lg:col-span-5 space-y-5">
-          {/* Interactive 5-Finger Safe Helpers Game */}
-          <Card className="rounded-3xl border-2 border-amber-200/80 dark:border-amber-500/30 shadow-soft">
-            <CardContent className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-base font-bold flex items-center gap-2">
-                  <Hand className="h-4 w-4 text-amber-500" />
-                  My 5 Safe Helpers
-                </h3>
-                <span className="text-[11px] text-muted-foreground">Tap each finger</span>
-              </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {SAFE_HELPERS.map((helper, idx) => (
-                  <button
-                    key={helper.label}
-                    type="button"
-                    onClick={() => {
-                      setSelectedHelper(idx);
-                      speakText(`${helper.label}. ${helper.tip}`);
-                    }}
-                    className={`rounded-2xl px-3 py-1.5 text-xs font-bold transition-all ${
-                      selectedHelper === idx
-                        ? "bg-primary text-primary-foreground shadow-sm scale-105"
-                        : "bg-muted text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {idx + 1}. {helper.label}
-                  </button>
-                ))}
-              </div>
-
-              <p className="rounded-2xl bg-amber-50/70 dark:bg-amber-500/10 p-3 text-xs text-foreground">
-                {SAFE_HELPERS[selectedHelper]?.tip}
-              </p>
-            </CardContent>
-          </Card>
-
-          {/* Lumi Voice & Story Helper */}
-          <Card className="rounded-3xl border-2 border-teal-200/80 dark:border-teal-500/30 shadow-card">
-            <CardContent className="p-5 flex items-center gap-4">
-              <AnimatedAiCompanion ageGroup="child" />
-              <div className="space-y-2">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-teal-600">
-                  Friendly Guide
-                </p>
-                <h3 className="font-display text-lg font-bold">Ask {profile.mascotName}</h3>
-                <p className="text-xs text-muted-foreground">
-                  Simple answers about body autonomy &amp; safe secrets.
-                </p>
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="rounded-xl"
-                  asChild
-                >
-                  <Link href="/ai-tutor">
-                    <MessageCircle className="h-4 w-4" />
-                    Chat with {profile.mascotName}
-                  </Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Star Stickers */}
-          <Card className="rounded-3xl shadow-soft">
-            <CardContent className="p-5 space-y-3">
-              <div className="flex items-center justify-between">
-                <h3 className="font-display text-base font-bold flex items-center gap-2">
-                  <Award className="h-4 w-4 text-amber-500" />
-                  My Star Stickers
-                </h3>
-                <span className="text-xs font-semibold text-muted-foreground">
-                  {profile.badges.filter((b) => b.earned).length}/{profile.badges.length}
-                </span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {profile.badges.map((b) => (
-                  <span
-                    key={b.id}
-                    className={`rounded-2xl px-3 py-1.5 text-xs font-semibold border ${
-                      b.earned
-                        ? "border-amber-300 bg-amber-100/80 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200"
-                        : "border-border bg-muted/40 text-muted-foreground"
-                    }`}
-                  >
-                    {b.earned ? "★ " : ""}
-                    {b.title}
-                  </span>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      {learningPath === "girls" ? (
+        <GirlsDashboard
+          key={`girls-${childKey}`}
+          profile={profile}
+          childName={childName}
+          onSelectLesson={setSelectedLesson}
+        />
+      ) : learningPath === "boys" ? (
+        <BoysDashboard
+          key={`boys-${childKey}`}
+          profile={profile}
+          childName={childName}
+          onSelectLesson={setSelectedLesson}
+        />
+      ) : (
+        <LegacyChildDashboard
+          key={`legacy-${childKey}`}
+          profile={profile}
+          childName={childName}
+          onChoosePath={handleAssignChildPath}
+          onSelectLesson={setSelectedLesson}
+        />
+      )}
 
       <LessonQuizModal
-        lesson={activeStory}
-        open={lessonOpen}
-        onOpenChange={setLessonOpen}
+        lesson={selectedLesson}
+        open={Boolean(selectedLesson)}
+        onOpenChange={(open) => {
+          if (!open) setSelectedLesson(null);
+        }}
       />
     </div>
   );
@@ -314,22 +203,22 @@ export function TeenOverview() {
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-indigo-950 via-indigo-800 to-teal-700 p-6 sm:p-7 text-white shadow-xl"
+        className="relative overflow-hidden rounded-2xl border border-white/15 bg-gradient-to-br from-[#5d2061] via-eswas-plum to-eswas-teal p-6 sm:p-7 text-white shadow-xl"
       >
-        <div className="pointer-events-none absolute -right-10 -bottom-16 h-56 w-56 rounded-full bg-teal-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute -right-10 -bottom-16 h-56 w-56 rounded-full bg-eswas-teal/30 blur-3xl" />
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 backdrop-blur-sm px-3 py-1">
-                <ShieldCheck className="h-3.5 w-3.5 text-teal-300" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#a7f3f8]" />
                 GBV Prevention &amp; Healthy Boundaries
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 border border-amber-300/30 px-3 py-1 text-amber-200">
-                <Flame className="h-3.5 w-3.5 text-amber-300" />
+              <span className="inline-flex items-center gap-1 rounded-full bg-eswas-coral/25 border border-[#ffb4a2]/35 px-3 py-1 text-[#ffe2da]">
+                <Flame className="h-3.5 w-3.5 text-[#ffb4a2]" />
                 {profile.streakDays}-day streak
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1">
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
+                <Sparkles className="h-3.5 w-3.5 text-[#ffd5ca]" />
                 {profile.xpTotal} XP • Level {profile.level}
               </span>
             </div>
@@ -350,7 +239,7 @@ export function TeenOverview() {
                   (profile.dailyCompletedMinutes / profile.dailyGoalMinutes) * 100
                 )}
                 className="h-2 bg-white/20"
-                indicatorClassName="bg-amber-400"
+                indicatorClassName="bg-eswas-coral"
               />
             </div>
           </div>
@@ -367,7 +256,7 @@ export function TeenOverview() {
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-6">
           <Card className="border-primary/20 shadow-card overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-primary via-violet-500 to-secondary" />
+            <div className="h-1 bg-gradient-to-r from-primary via-[#9b3f8f] to-secondary" />
             <CardContent className="p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
               <LessonIllustration type={currentLesson.illustrationType} />
               <div className="flex-1 space-y-2.5">
@@ -383,7 +272,7 @@ export function TeenOverview() {
                 </p>
                 <div className="pt-1 flex flex-wrap items-center gap-2.5">
                   <Button
-                    className="shadow-[0_3px_0_0_rgba(67,56,202,0.45)]"
+                    className="shadow-[0_3px_0_0_rgba(122,46,126,0.35)]"
                     onClick={() => setLessonOpen(true)}
                   >
                     <Play className="h-4 w-4 fill-current" />
@@ -402,11 +291,11 @@ export function TeenOverview() {
 
         <div className="lg:col-span-5 space-y-5">
           {/* AI Companion Card */}
-          <Card className="border-teal-200/80 dark:border-teal-500/25 shadow-card bg-gradient-to-br from-card to-teal-50/40 dark:to-teal-950/15">
+          <Card className="border-secondary/25 dark:border-secondary/30 shadow-card bg-gradient-to-br from-card to-eswas-tealTint/40 dark:to-secondary/10">
             <CardContent className="p-5 flex items-center gap-4">
               <AnimatedAiCompanion ageGroup="teen" />
               <div className="space-y-2">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-teal-600">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-secondary">
                   Private &amp; Judgment-Free
                 </p>
                 <h3 className="font-display text-lg font-bold leading-tight">
@@ -479,7 +368,7 @@ export function TeenOverview() {
                       type="button"
                       onClick={() => togglePostReaction(topPost.id)}
                       className={`inline-flex items-center gap-1 ${
-                        topPost.userReacted ? "text-rose-600 font-semibold" : "text-muted-foreground"
+                        topPost.userReacted ? "text-eswas-coral font-semibold" : "text-muted-foreground"
                       }`}
                     >
                       <Heart className={`h-3.5 w-3.5 ${topPost.userReacted ? "fill-current" : ""}`} />
@@ -499,12 +388,12 @@ export function TeenOverview() {
                       key={b.id}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${
                         b.earned
-                          ? "border-amber-200 bg-amber-50 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200"
+                          ? "border-eswas-coral/35 bg-eswas-coralTint text-[#9b311b] dark:bg-accent/20 dark:text-[#ffb4a2]"
                           : "border-border text-muted-foreground"
                       }`}
                     >
                       {b.earned ? (
-                        <CheckCircle2 className="h-3.5 w-3.5 text-amber-500" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-eswas-coral" />
                       ) : (
                         <Lock className="h-3 w-3" />
                       )}
@@ -516,10 +405,10 @@ export function TeenOverview() {
             </CardContent>
           </Card>
 
-          <Card className="bg-teal-50/50 dark:bg-teal-950/15 border-teal-200/80">
+          <Card className="bg-eswas-tealTint/45 dark:bg-secondary/10 border-secondary/25">
             <CardContent className="p-4 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-xs font-medium">
-                <LifeBuoy className="h-4 w-4 text-teal-600 shrink-0" />
+                <LifeBuoy className="h-4 w-4 text-secondary shrink-0" />
                 <span>Discreet help &amp; verified support guidance</span>
               </div>
               <Button size="sm" variant="secondary" asChild>
@@ -558,18 +447,18 @@ export function AdultOverview() {
   return (
     <div className="space-y-6">
       {/* Executive GBV Prevention & Legal Literacy Hero */}
-      <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-gradient-to-r from-slate-950 via-indigo-950 to-teal-950 p-6 sm:p-8 text-white shadow-xl">
-        <div className="pointer-events-none absolute right-0 top-0 h-48 w-72 bg-teal-400/10 blur-3xl" />
+      <div className="relative overflow-hidden rounded-xl border border-eswas-plum/40 bg-gradient-to-r from-eswas-ink via-[#5d2061] to-eswas-teal p-6 sm:p-8 text-white shadow-xl">
+        <div className="pointer-events-none absolute right-0 top-0 h-48 w-72 bg-eswas-teal/20 blur-3xl" />
         <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="space-y-3 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-teal-300">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#a7f3f8]">
               <ShieldCheck className="h-4 w-4" />
               GBV Prevention, Ethiopian Law &amp; Community Advocacy
             </div>
             <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight">
               Your journey toward knowledge and safety starts here.
             </h2>
-            <p className="text-sm text-slate-300">
+            <p className="text-sm text-white/80">
               {completed} of {profile.lessons.length} modules completed • {profile.streakDays}-day
               consistency
             </p>
@@ -608,7 +497,7 @@ export function AdultOverview() {
       <div className="grid gap-6 lg:grid-cols-12 items-start">
         <div className="lg:col-span-7 space-y-6">
           <Card className="rounded-xl shadow-card overflow-hidden">
-            <div className="h-1 bg-gradient-to-r from-indigo-700 to-teal-600" />
+            <div className="h-1 bg-gradient-to-r from-primary to-secondary" />
             <CardContent className="p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
               <LessonIllustration type={currentLesson.illustrationType} />
               <div className="flex-1 space-y-3">

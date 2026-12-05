@@ -103,9 +103,9 @@ export default function CommunityPage() {
       </div>
 
       {ageGroup === "child" && (
-        <Card className="border-amber-200 dark:border-amber-500/30 bg-amber-50/40 dark:bg-amber-950/15">
+        <Card className="border-eswas-coral/35 dark:border-accent/35 bg-eswas-coralTint/50 dark:bg-accent/15">
           <CardContent className="p-4 flex items-center gap-3 text-xs">
-            <Lock className="h-4 w-4 text-amber-600 shrink-0" />
+            <Lock className="h-4 w-4 text-eswas-coral shrink-0" />
             <span>
               Protected Read-Only Space for Ages 5–10. Open posting is turned off to keep kids safe.
             </span>
@@ -163,7 +163,7 @@ export default function CommunityPage() {
                   className={`flex items-center gap-1.5 text-xs ${
                     submitMsg.type === "err"
                       ? "text-destructive"
-                      : "text-teal-700 dark:text-teal-300"
+                      : "text-secondary"
                   }`}
                 >
                   <AlertCircle className="h-3.5 w-3.5 shrink-0" />
@@ -220,7 +220,7 @@ export default function CommunityPage() {
                         onClick={() => togglePostReaction(post.id)}
                         className={`inline-flex items-center gap-1 ${
                           post.userReacted
-                            ? "text-rose-600 font-semibold"
+                            ? "text-eswas-coral font-semibold"
                             : "hover:text-foreground"
                         }`}
                       >

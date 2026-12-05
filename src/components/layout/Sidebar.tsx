@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
@@ -33,7 +33,7 @@ import { AgeGroup } from "@/types/dashboard";
 function getNavItemsForAge(ageGroup: AgeGroup) {
   if (ageGroup === "child") {
     return [
-      { href: "/", label: "My Home", icon: LayoutDashboard },
+      { href: "/dashboard", label: "My Home", icon: LayoutDashboard },
       { href: "/learning-path", label: "Story Path", icon: Map },
       { href: "/ai-tutor", label: "Ask Lumi", icon: Bot },
       { href: "/community", label: "Kindness Corner", icon: Users },
@@ -43,7 +43,7 @@ function getNavItemsForAge(ageGroup: AgeGroup) {
   }
 
   return [
-    { href: "/", label: "Overview", icon: LayoutDashboard },
+    { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     {
       href: "/learning-path",
       label: ageGroup === "adult" ? "Curriculum" : "Learning Path",
@@ -67,6 +67,7 @@ export const ROLE_ITEMS = [
 
 export function Sidebar() {
   const pathname = usePathname();
+  const router = useRouter();
   const {
     profile,
     ageGroup,
@@ -86,7 +87,7 @@ export function Sidebar() {
   const navItems = getNavItemsForAge(ageGroup);
 
   const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
+    if (href === "/dashboard") return pathname === "/dashboard";
     return pathname.startsWith(href);
   };
 
@@ -98,7 +99,7 @@ export function Sidebar() {
         <div>
           <div className="flex items-center justify-between gap-2 px-4 py-4 border-b border-border/70">
             <Link
-              href="/"
+              href="/dashboard"
               onClick={() => isMobile && setMobileMenuOpen(false)}
               className="flex items-center gap-3 min-w-0"
             >
@@ -108,9 +109,9 @@ export function Sidebar() {
               {!collapsed && (
                 <div className="min-w-0">
                   <p className="font-display text-base font-bold tracking-tight text-foreground truncate">
-                    Safe Steps
+                    እሷስ
                   </p>
-                  <p className="text-[11px] font-medium text-teal-600 dark:text-teal-400 truncate">
+                  <p className="text-[11px] font-medium text-secondary truncate">
                     {t.tagline}
                   </p>
                 </div>
@@ -234,6 +235,7 @@ export function Sidebar() {
             onClick={() => {
               if (isMobile) setMobileMenuOpen(false);
               logout();
+              router.push("/login");
             }}
             className={cn(
               "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-colors",
@@ -268,7 +270,7 @@ export function Sidebar() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setMobileMenuOpen(false)}
-              className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm"
+              className="fixed inset-0 bg-eswas-ink/55 backdrop-blur-sm"
             />
             <motion.aside
               initial={{ x: "-100%" }}

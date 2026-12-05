@@ -118,12 +118,12 @@ export function AiTutorWorkspace({
                 msg.sender === "user"
                   ? "bg-primary text-primary-foreground"
                   : msg.unavailableNotice
-                  ? "border border-amber-300 bg-amber-50/80 dark:border-amber-500/40 dark:bg-amber-950/30"
+                  ? "border border-eswas-coral/40 bg-eswas-coralTint/70 dark:border-accent/40 dark:bg-accent/15"
                   : "border border-border bg-card"
               }`}
             >
               {msg.unavailableNotice && (
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9b311b] dark:text-[#ffb4a2]">
                   <AlertTriangle className="h-3.5 w-3.5" />
                   Verified Source Unavailable
                 </div>
@@ -135,7 +135,7 @@ export function AiTutorWorkspace({
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {msg.sources.map((src) => (
                     <Badge key={src.chunkId} variant="outline" className="text-[10px]">
-                      <FileCheck2 className="h-2.5 w-2.5 text-teal-600" />
+                      <FileCheck2 className="h-2.5 w-2.5 text-secondary" />
                       {src.sourceDoc}
                     </Badge>
                   ))}

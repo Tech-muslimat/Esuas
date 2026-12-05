@@ -10,12 +10,12 @@ export default function NotFound() {
       </div>
       <h2 className="font-display text-2xl font-bold">Page Not Found</h2>
       <p className="mt-2 text-sm text-muted-foreground max-w-md">
-        The Safe Steps page you requested could not be found. Return to your dashboard overview.
+        The እሷስ page you requested could not be found. Return to your dashboard overview.
       </p>
       <Button className="mt-6" asChild>
-        <Link href="/">
+        <Link href="/dashboard">
           <ArrowLeft className="h-4 w-4" />
-          Back to Overview
+          Back to Dashboard
         </Link>
       </Button>
     </div>

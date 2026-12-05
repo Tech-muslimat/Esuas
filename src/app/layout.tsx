@@ -4,7 +4,7 @@ import { SafeStepsProvider } from "@/hooks/useSafeStepsStore";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 
 export const metadata: Metadata = {
-  title: "Safe Steps — Learn. Prevent. Connect.",
+  title: "እሷስ — Learn. Prevent. Connect.",
   description:
     "Offline-first, AI-powered gender-based violence (GBV) prevention and awareness learning dashboard.",
 };

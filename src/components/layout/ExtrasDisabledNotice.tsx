@@ -20,7 +20,7 @@ export function ExtrasDisabledNotice({ featureName }: { featureName: string }) {
           to restore secondary features.
         </p>
         <Button asChild size="sm">
-          <Link href="/">
+          <Link href="/dashboard">
             <ArrowLeft className="h-4 w-4" /> Back to Family Club
           </Link>
         </Button>

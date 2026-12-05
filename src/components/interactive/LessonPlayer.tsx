@@ -121,7 +121,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
       {phase === "learn" && currentSlide && (
         <div className="space-y-4">
           {slideIdx === 0 && lesson.learningObjectives.length > 0 && (
-            <div className="rounded-xl border border-indigo-200/70 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/30 p-3.5 space-y-1.5">
+            <div className="rounded-xl border border-primary/20 dark:border-primary/30 bg-muted/60 dark:bg-primary/15 p-3.5 space-y-1.5">
               <p className="text-xs font-semibold uppercase tracking-wider text-primary flex items-center gap-1.5">
                 <BookOpen className="h-3.5 w-3.5" />
                 Learning Objectives
@@ -179,7 +179,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
                 : currentSlide.body}
             </p>
 
-            <div className="rounded-xl border border-teal-200 bg-teal-50/80 p-3 text-xs sm:text-sm font-medium text-teal-900 dark:border-teal-500/30 dark:bg-teal-950/40 dark:text-teal-200">
+            <div className="rounded-xl border border-secondary/25 bg-eswas-tealTint/70 p-3 text-xs sm:text-sm font-medium text-eswas-ink dark:border-secondary/35 dark:bg-secondary/15 dark:text-[#a7f3f8]">
               Key Takeaway: {currentSlide.keyTakeaway}
             </div>
 
@@ -212,8 +212,8 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
       {/* PHASE 2: INTERACTIVE ACTIVITY */}
       {phase === "activity" && (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-teal-200/80 dark:border-teal-500/30 bg-teal-50/40 dark:bg-teal-950/20 p-5 space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-300">
+          <div className="rounded-2xl border border-secondary/25 dark:border-secondary/30 bg-eswas-tealTint/40 dark:bg-secondary/10 p-5 space-y-3">
+            <p className="text-xs font-semibold uppercase tracking-wider text-secondary">
               Interactive Activity • {lesson.activity.title}
             </p>
             <p className="text-sm font-medium text-foreground leading-relaxed">
@@ -259,7 +259,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                    <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
+                    <ShieldCheck className="h-3.5 w-3.5 text-secondary" />
                     Private to your profile only — never shared with parents or moderators.
                   </span>
                   <Button
@@ -296,7 +296,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
       {/* PHASE 3: KNOWLEDGE ASSESSMENT */}
       {phase === "quiz" && (
         <div className="space-y-4">
-          <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 space-y-1">
+          <div className="rounded-xl bg-eswas-coralTint/70 dark:bg-accent/15 border border-eswas-coral/35 dark:border-accent/35 px-3.5 py-2.5 text-xs text-[#9b311b] dark:text-[#ffb4a2] space-y-1">
             <p className="inline-flex items-center gap-1.5 font-semibold">
               <Lock className="h-3.5 w-3.5" />
               Pass this quiz to unlock the next lesson and earn +{lesson.xpReward} XP.
@@ -321,7 +321,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
                       (isWrong ? (
                         <XCircle className="h-4 w-4 shrink-0 text-destructive mt-0.5" />
                       ) : (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-500 mt-0.5" />
+                        <CheckCircle2 className="h-4 w-4 shrink-0 text-secondary mt-0.5" />
                       ))}
                   </div>
                   <div className="space-y-2">
@@ -333,7 +333,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
                       if (submitted) {
                         if (isCorrectOpt) {
                           styleClass =
-                            "border-emerald-500 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200";
+                            "border-secondary bg-eswas-tealTint/70 text-eswas-ink dark:bg-secondary/20 dark:text-[#a7f3f8]";
                         } else if (isSelected && !isCorrectOpt) {
                           styleClass =
                             "border-destructive bg-destructive/10 text-destructive";
@@ -390,8 +390,8 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
 
       {/* PHASE 4: PASSED */}
       {phase === "passed" && (
-        <div className="rounded-2xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/70 dark:bg-emerald-950/30 p-6 text-center space-y-3">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white">
+        <div className="rounded-2xl border border-secondary/30 dark:border-secondary/35 bg-eswas-tealTint/60 dark:bg-secondary/15 p-6 text-center space-y-3">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-secondary-foreground">
             <CheckCircle2 className="h-6 w-6" />
           </div>
           <h4 className="font-display text-xl font-bold text-foreground">
@@ -403,7 +403,7 @@ export function LessonPlayer({ lesson, onFinishClose }: LessonPlayerProps) {
               : "Great review! You kept your knowledge sharp."}
           </p>
           {profile.ageGroup === "child" && (
-            <p className="rounded-xl bg-amber-50 dark:bg-amber-500/15 px-3.5 py-2 text-xs font-medium text-amber-900 dark:text-amber-200">
+            <p className="rounded-xl bg-eswas-coralTint dark:bg-accent/15 px-3.5 py-2 text-xs font-medium text-[#9b311b] dark:text-[#ffb4a2]">
               Weekly Family Mission unlocked in Parent View!
             </p>
           )}

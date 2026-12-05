@@ -1,5 +1,9 @@
 export type AgeGroup = "child" | "teen" | "adult";
 
+export type AdultTrack = "campus-work" | "home-family";
+
+export type ChildLearningPath = "girls" | "boys";
+
 export type SupportedLanguage =
   | "English"
   | "Amharic"
@@ -69,6 +73,7 @@ export interface LessonItem {
   order: number;
   moduleId: string;
   moduleTitle: string;
+  learningPathScope?: "shared" | ChildLearningPath;
   title: string;
   shortDescription: string;
   moduleTag: string;
@@ -288,4 +293,58 @@ export interface AgeGroupProfile {
   supportResources: SupportResource[];
   voluntarySupportRequests: VoluntarySupportRequest[];
   notifications: NotificationItem[];
+}
+
+export type GuardianConsentStatus =
+  | "consent_recorded"
+  | "pending_guardian_contact"
+  | "discreet_counselor_support";
+
+export interface ManagedChildProfile {
+  id: string;
+  nickname: string;
+  age: number;
+  ageBand: ChildAgeBand;
+  learningPath?: ChildLearningPath;
+  gender?: "prefer_not_to_say" | "girl" | "boy";
+  avatarId: ChildAvatarId;
+  createdAt: string;
+}
+
+export interface ChildProgressRecord {
+  lessonStatusById: Record<string, LessonStatus>;
+  lessonPercentById: Record<string, number>;
+  xpTotal: number;
+  earnedBadgeIds: string[];
+}
+
+export interface RegisteredDemoAccount {
+  id: string;
+  ageGroup: AgeGroup;
+  adultTrack?: AdultTrack;
+  displayName: string;
+  ageLabel: string;
+  guardianName?: string;
+  guardianConsentStatus?: GuardianConsentStatus;
+  familySpaceName?: string;
+  childNicknames?: string[];
+  createdAt: string;
+}
+
+export interface DemoRegistrationInput {
+  ageGroup: AgeGroup;
+  adultTrack?: AdultTrack;
+  displayName: string;
+  ageLabel: string;
+  guardianName?: string;
+  guardianConsentStatus?: GuardianConsentStatus;
+  familySpaceName?: string;
+  parentPin?: string;
+  children?: {
+    nickname: string;
+    age: number;
+    learningPath: ChildLearningPath;
+    gender?: "prefer_not_to_say" | "girl" | "boy";
+    avatarId: ChildAvatarId;
+  }[];
 }

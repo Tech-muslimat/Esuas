@@ -40,7 +40,7 @@ function AiTutorContent() {
             <p className="text-xs text-muted-foreground leading-relaxed">
               {profile.tutorRoleDescription}
             </p>
-            <p className="text-[11px] text-teal-700 dark:text-teal-300 pt-1">
+            <p className="text-[11px] text-secondary pt-1">
               Conversations stay private and never pressure personal disclosure.
             </p>
           </CardContent>

@@ -116,7 +116,7 @@ export default function AccessibilityCenterPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => speakText("Safe Steps read-aloud check is active.")}
+            onClick={() => speakText("Eswas read-aloud check is active.")}
           >
             <Volume2 className="h-4 w-4" /> Test Read-Aloud
           </Button>

@@ -19,15 +19,15 @@ export function PictureOptionIcon({ id }: { id: PictureId }) {
     PictureId,
     { icon: React.ComponentType<{ className?: string }>; bg: string }
   > = {
-    wave: { icon: Hand, bg: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300" },
-    hug: { icon: HeartHandshake, bg: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" },
-    shield: { icon: ShieldCheck, bg: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" },
-    secret: { icon: EyeOff, bg: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300" },
-    adult: { icon: UserCheck, bg: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300" },
-    gift: { icon: Gift, bg: "bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300" },
-    stop: { icon: OctagonAlert, bg: "bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300" },
-    help: { icon: LifeBuoy, bg: "bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300" },
-    respect: { icon: Users, bg: "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300" },
+    wave: { icon: Hand, bg: "bg-eswas-tealTint text-eswas-teal dark:bg-secondary/20 dark:text-[#7ee2ec]" },
+    hug: { icon: HeartHandshake, bg: "bg-eswas-lavenderTint text-eswas-plum dark:bg-primary/20 dark:text-primary" },
+    shield: { icon: ShieldCheck, bg: "bg-eswas-lavenderTint text-eswas-plum dark:bg-primary/20 dark:text-primary" },
+    secret: { icon: EyeOff, bg: "bg-eswas-coralTint text-[#9b311b] dark:bg-accent/20 dark:text-[#ffb4a2]" },
+    adult: { icon: UserCheck, bg: "bg-eswas-tealTint text-eswas-teal dark:bg-secondary/20 dark:text-[#7ee2ec]" },
+    gift: { icon: Gift, bg: "bg-eswas-coralTint text-[#9b311b] dark:bg-accent/20 dark:text-[#ffb4a2]" },
+    stop: { icon: OctagonAlert, bg: "bg-destructive/15 text-destructive dark:bg-destructive/20" },
+    help: { icon: LifeBuoy, bg: "bg-eswas-tealTint text-eswas-teal dark:bg-secondary/20 dark:text-[#7ee2ec]" },
+    respect: { icon: Users, bg: "bg-eswas-lavenderTint text-eswas-plum dark:bg-primary/20 dark:text-primary" },
   };
   const entry = map[id];
   const Icon = entry.icon;

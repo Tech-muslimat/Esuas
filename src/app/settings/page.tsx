@@ -68,11 +68,11 @@ export default function SettingsPage() {
               {isDark ? (
                 <Moon className="h-4 w-4 text-primary" />
               ) : (
-                <Sun className="h-4 w-4 text-amber-500" />
+                <Sun className="h-4 w-4 text-eswas-coral" />
               )}
               <div>
                 <p className="text-sm font-semibold">Dark Mode</p>
-                <p className="text-xs text-muted-foreground">Deep navy &amp; charcoal theme</p>
+                <p className="text-xs text-muted-foreground">Deep plum evening theme</p>
               </div>
             </div>
             <Switch checked={isDark} onCheckedChange={toggleTheme} />
@@ -81,9 +81,9 @@ export default function SettingsPage() {
           <div className="flex items-center justify-between p-4">
             <div className="flex items-center gap-3">
               {isOnline ? (
-                <Wifi className="h-4 w-4 text-teal-600" />
+                <Wifi className="h-4 w-4 text-secondary" />
               ) : (
-                <WifiOff className="h-4 w-4 text-amber-500" />
+                <WifiOff className="h-4 w-4 text-eswas-coral" />
               )}
               <div>
                 <p className="text-sm font-semibold">Offline-First Simulation</p>

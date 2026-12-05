@@ -10,11 +10,11 @@ export function HelpSupportCard() {
   const [discreetMode, setDiscreetMode] = useState(false);
 
   return (
-    <Card className="border-teal-200/80 dark:border-teal-500/25 bg-teal-50/40 dark:bg-teal-950/15">
+    <Card className="border-secondary/25 dark:border-secondary/30 bg-eswas-tealTint/45 dark:bg-secondary/10">
       <CardContent className="p-4 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-display text-sm font-semibold">
-            <LifeBuoy className="h-4 w-4 text-teal-600" />
+            <LifeBuoy className="h-4 w-4 text-secondary" />
             Help &amp; Support
           </div>
           <button

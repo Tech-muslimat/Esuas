@@ -9,6 +9,7 @@ import React, {
   useState,
 } from "react";
 import { AGE_PROFILES, getInitialProfileForAge } from "@/data";
+import { getLessonsForChildPath } from "@/data/child-paths";
 import { ragEngine } from "@/lib/rag/retriever";
 import { evaluateSafetyQuizUncertainty } from "@/lib/safety-rules";
 import {
@@ -22,15 +23,22 @@ import {
 } from "@/stores/safesteps-helpers";
 import {
   AccessibilitySettings,
+  AdultTrack,
   AgeGroup,
   AgeGroupProfile,
   ChildAgeBand,
   ChildAvatarId,
+  ChildLearningPath,
+  ChildProgressRecord,
   CommunityCategory,
+  DemoRegistrationInput,
   FamilyMission,
   LessonItem,
+  LessonStatus,
+  ManagedChildProfile,
   ModeratorLogEntry,
   ParentEducatorSettings,
+  RegisteredDemoAccount,
   SafetyCoachingAlert,
   SafetyTopicFlag,
   TutorMessage,
@@ -39,6 +47,11 @@ import {
 
 const STORAGE_KEY_PREFIX = "safesteps_isolated_profile_v2_";
 const ACTIVE_AGE_KEY = "safesteps_active_age_group_v1";
+const ADULT_TRACK_KEY = "safesteps_adult_track_v1";
+const REGISTERED_ACCOUNTS_KEY = "safesteps_registered_accounts_v1";
+const MANAGED_CHILDREN_KEY = "safesteps_managed_children_v1";
+const ACTIVE_CHILD_ID_KEY = "safesteps_active_child_id_v1";
+const CHILD_PROGRESS_BY_ID_KEY = "safesteps_child_progress_by_id_v1";
 const THEME_KEY = "safesteps_theme_v1";
 const ACCESSIBILITY_KEY = "safesteps_accessibility_v1";
 const PARENT_KEY = "safesteps_parent_educator_v1";
@@ -46,6 +59,7 @@ const TUTOR_KEY_PREFIX = "safesteps_isolated_tutor_v2_";
 
 interface SafeStepsContextValue {
   ageGroup: AgeGroup;
+  adultTrack: AdultTrack | null;
   profile: AgeGroupProfile;
   allCommunityPostsForModerator: {
     ageGroup: AgeGroup;
@@ -65,6 +79,11 @@ interface SafeStepsContextValue {
   isLoggedOut: boolean;
   pendingAgeTarget: AgeGroup | null;
   tutorMessages: TutorMessage[];
+  registeredAccounts: RegisteredDemoAccount[];
+  managedChildren: ManagedChildProfile[];
+  activeChildId: string | null;
+  activeChild: ManagedChildProfile | null;
+  childProgressById: Record<string, ChildProgressRecord>;
   setAgeGroup: (next: AgeGroup) => void;
   cancelAgeSwitch: () => void;
   confirmAgeSwitchWithPasscode: (code: string) => boolean;
@@ -112,6 +131,24 @@ interface SafeStepsContextValue {
   resetTutorChat: () => void;
   logout: () => void;
   signInAsAgeGroup: (group: AgeGroup) => void;
+  enterLearningPath: (group: AgeGroup, track?: AdultTrack | null) => void;
+  registerDemoProfile: (input: DemoRegistrationInput) => RegisteredDemoAccount;
+  selectActiveChild: (childId: string) => void;
+  addManagedChild: (input: {
+    nickname: string;
+    age: number;
+    learningPath?: ChildLearningPath;
+    gender?: "prefer_not_to_say" | "girl" | "boy";
+    avatarId: ChildAvatarId;
+    pin?: string;
+  }) => ManagedChildProfile;
+  setChildLearningPath: (childId: string, path: ChildLearningPath) => void;
+  chooseLegacyChildPath: (path: ChildLearningPath) => void;
+  getChildCompletionSummary: (childId: string) => {
+    completed: number;
+    total: number;
+    percent: number;
+  };
   resetCurrentAgeDemoData: () => void;
 }
 
@@ -125,8 +162,104 @@ function getTutorStorageKey(group: AgeGroup): string {
   return `${TUTOR_KEY_PREFIX}${group}`;
 }
 
+function createInitialChildProgress(path?: ChildLearningPath | null): ChildProgressRecord {
+  const statusById: Record<string, LessonStatus> = {
+    "child-1": "current",
+  };
+  const percentById: Record<string, number> = {};
+  if (path === "girls") {
+    statusById["girl-1"] = "current";
+  } else if (path === "boys") {
+    statusById["boy-1"] = "current";
+  }
+  return {
+    lessonStatusById: statusById,
+    lessonPercentById: percentById,
+    xpTotal: 0,
+    earnedBadgeIds: [],
+  };
+}
+
+function createProgressFromLegacyProfile(
+  legacyProfile: AgeGroupProfile,
+  path?: ChildLearningPath | null
+): ChildProgressRecord {
+  const lessonStatusById: Record<string, LessonStatus> = {};
+  const lessonPercentById: Record<string, number> = {};
+  legacyProfile.lessons.forEach((l) => {
+    lessonStatusById[l.id] = l.status;
+    lessonPercentById[l.id] = l.progressPercent;
+  });
+  if (path === "girls" && !lessonStatusById["girl-1"]) {
+    lessonStatusById["girl-1"] = "current";
+  }
+  if (path === "boys" && !lessonStatusById["boy-1"]) {
+    lessonStatusById["boy-1"] = "current";
+  }
+  return {
+    lessonStatusById,
+    lessonPercentById,
+    xpTotal: legacyProfile.xpTotal,
+    earnedBadgeIds: legacyProfile.badges.filter((b) => b.earned).map((b) => b.id),
+  };
+}
+
+function resolveChildLessons(
+  path: ChildLearningPath | null | undefined,
+  progressRecord: ChildProgressRecord | undefined,
+  legacyLessons: LessonItem[]
+): LessonItem[] {
+  const baseLessons = getLessonsForChildPath(path);
+  const legacyById = new Map(legacyLessons.map((l) => [l.id, l]));
+
+  const resolved: LessonItem[] = baseLessons.map((lesson, idx) => {
+    if (progressRecord) {
+      let status: LessonStatus =
+        progressRecord.lessonStatusById[lesson.id] ?? "locked";
+      if (
+        !progressRecord.lessonStatusById[lesson.id] &&
+        (idx === 0 ||
+          (path === "girls" && lesson.id === "girl-1") ||
+          (path === "boys" && lesson.id === "boy-1"))
+      ) {
+        status = "current";
+      }
+      const pct =
+        progressRecord.lessonPercentById[lesson.id] ??
+        (status === "completed" ? 100 : 0);
+      return { ...lesson, status, progressPercent: pct };
+    }
+
+    const legacy = legacyById.get(lesson.id);
+    if (legacy) {
+      return {
+        ...lesson,
+        status: legacy.status,
+        progressPercent: legacy.progressPercent,
+      };
+    }
+    if (
+      (path === "girls" && lesson.id === "girl-1") ||
+      (path === "boys" && lesson.id === "boy-1")
+    ) {
+      return { ...lesson, status: "current", progressPercent: 0 };
+    }
+    return lesson;
+  });
+
+  // Ensure sequential transition if the previous lesson was already completed
+  for (let i = 1; i < resolved.length; i++) {
+    if (resolved[i - 1].status === "completed" && resolved[i].status === "locked") {
+      resolved[i] = { ...resolved[i], status: "current" };
+    }
+  }
+
+  return resolved;
+}
+
 export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
   const [ageGroup, setAgeGroupState] = useState<AgeGroup>("child");
+  const [adultTrack, setAdultTrack] = useState<AdultTrack | null>(null);
   const [profilesByAge, setProfilesByAge] = useState<Record<AgeGroup, AgeGroupProfile>>(() => ({
     child: getInitialProfileForAge("child"),
     teen: getInitialProfileForAge("teen"),
@@ -157,6 +290,12 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [isLoggedOut, setIsLoggedOut] = useState(false);
   const [pendingAgeTarget, setPendingAgeTarget] = useState<AgeGroup | null>(null);
+  const [registeredAccounts, setRegisteredAccounts] = useState<RegisteredDemoAccount[]>([]);
+  const [managedChildren, setManagedChildren] = useState<ManagedChildProfile[]>([]);
+  const [activeChildId, setActiveChildId] = useState<string | null>(null);
+  const [childProgressById, setChildProgressById] = useState<
+    Record<string, ChildProgressRecord>
+  >({});
 
   const [tutorByAge, setTutorByAge] = useState<Record<AgeGroup, TutorMessage[]>>(() => ({
     child: [buildInitialTutorGreeting(AGE_PROFILES.child, true)],
@@ -175,6 +314,47 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       const savedAge = localStorage.getItem(ACTIVE_AGE_KEY) as AgeGroup | null;
       if (savedAge && (savedAge === "child" || savedAge === "teen" || savedAge === "adult")) {
         setAgeGroupState(savedAge);
+      }
+
+      const savedTrack = localStorage.getItem(ADULT_TRACK_KEY) as AdultTrack | null;
+      if (savedTrack === "campus-work" || savedTrack === "home-family") {
+        setAdultTrack(savedTrack);
+      }
+
+      const savedAccounts = localStorage.getItem(REGISTERED_ACCOUNTS_KEY);
+      if (savedAccounts) {
+        const parsedAccounts = JSON.parse(savedAccounts) as RegisteredDemoAccount[];
+        if (Array.isArray(parsedAccounts)) {
+          setRegisteredAccounts(parsedAccounts);
+        }
+      }
+
+      const savedChildren = localStorage.getItem(MANAGED_CHILDREN_KEY);
+      if (savedChildren) {
+        const parsedChildren = JSON.parse(savedChildren) as ManagedChildProfile[];
+        if (Array.isArray(parsedChildren)) {
+          setManagedChildren(parsedChildren);
+          const savedActiveChildId = localStorage.getItem(ACTIVE_CHILD_ID_KEY);
+          if (
+            savedActiveChildId &&
+            parsedChildren.some((c) => c.id === savedActiveChildId)
+          ) {
+            setActiveChildId(savedActiveChildId);
+          } else if (parsedChildren.length > 0) {
+            setActiveChildId(parsedChildren[0].id);
+          }
+        }
+      }
+
+      const savedChildProgress = localStorage.getItem(CHILD_PROGRESS_BY_ID_KEY);
+      if (savedChildProgress) {
+        const parsedProgress = JSON.parse(savedChildProgress) as Record<
+          string,
+          ChildProgressRecord
+        >;
+        if (parsedProgress && typeof parsedProgress === "object") {
+          setChildProgressById(parsedProgress);
+        }
       }
 
       const savedA11y = localStorage.getItem(ACCESSIBILITY_KEY);
@@ -356,6 +536,74 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const activeChild = useMemo(
+    () => managedChildren.find((c) => c.id === activeChildId) ?? null,
+    [activeChildId, managedChildren]
+  );
+
+  const activeChildProfile = useMemo<AgeGroupProfile>(() => {
+    const base = profilesByAge.child;
+    if (!activeChild) {
+      const mergedLessons = resolveChildLessons(null, undefined, base.lessons);
+      return {
+        ...base,
+        lessons: mergedLessons,
+      };
+    }
+
+    const progressRecord = childProgressById[activeChild.id];
+    const resolvedLessons = resolveChildLessons(
+      activeChild.learningPath,
+      progressRecord,
+      base.lessons
+    );
+    const xpTotal = progressRecord ? progressRecord.xpTotal : base.xpTotal;
+    const earnedSet = new Set(
+      progressRecord
+        ? progressRecord.earnedBadgeIds
+        : base.badges.filter((b) => b.earned).map((b) => b.id)
+    );
+    const completedCount = resolvedLessons.filter((l) => l.status === "completed").length;
+
+    return {
+      ...base,
+      displayName: activeChild.nickname,
+      learnerFirstName: activeChild.nickname,
+      avatarInitials: activeChild.nickname.slice(0, 2).toUpperCase(),
+      ageRangeLabel: `Ages ${activeChild.ageBand}`,
+      xpTotal,
+      level: Math.max(1, Math.floor(xpTotal / 250) + 1),
+      xpToNextLevel: (Math.floor(xpTotal / 250) + 1) * 250,
+      lessons: resolvedLessons,
+      badges: base.badges.map((b) => ({
+        ...b,
+        earned: earnedSet.has(b.id) || (b.id === "cb-3" && completedCount >= 2),
+      })),
+    };
+  }, [activeChild, childProgressById, profilesByAge.child]);
+
+  const activeProfile =
+    ageGroup === "child" ? activeChildProfile : profilesByAge[ageGroup];
+
+  const persistChildProgressMap = useCallback(
+    (nextMap: Record<string, ChildProgressRecord>) => {
+      try {
+        localStorage.setItem(CHILD_PROGRESS_BY_ID_KEY, JSON.stringify(nextMap));
+      } catch {
+        // Ignore
+      }
+    },
+    []
+  );
+
+  const persistManagedChildren = useCallback((nextChildren: ManagedChildProfile[]) => {
+    try {
+      localStorage.setItem(MANAGED_CHILDREN_KEY, JSON.stringify(nextChildren));
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   const completeLessonQuiz = useCallback(
     (lessonId: string) => {
       let unlockedNextId: string | null = null;
@@ -366,16 +614,84 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
         prevMissions.map((m) => (m.lessonId === lessonId ? { ...m, unlocked: true } : m))
       );
 
-      setProfilesByAge((prevMap) => {
-        const current = prevMap[ageGroup];
-        const targetIndex = current.lessons.findIndex((l) => l.id === lessonId);
-        if (targetIndex === -1) return prevMap;
+      if (ageGroup === "child" && activeChild) {
+        const currentLessons = activeChildProfile.lessons;
+        const targetIndex = currentLessons.findIndex((l) => l.id === lessonId);
+        if (targetIndex === -1) return { unlockedNextId: null, xpGained: 0 };
 
-        const targetLesson = current.lessons[targetIndex];
+        const targetLesson = currentLessons[targetIndex];
         const wasAlreadyCompleted = targetLesson.status === "completed";
         xpGained = wasAlreadyCompleted ? 0 : targetLesson.xpReward;
 
-        const updatedLessons: LessonItem[] = current.lessons.map((lesson, idx) => {
+        setChildProgressById((prevMap) => {
+          const existing =
+            prevMap[activeChild.id] ??
+            createProgressFromLegacyProfile(profilesByAge.child, activeChild.learningPath);
+          const nextStatusById: Record<string, LessonStatus> = {
+            ...existing.lessonStatusById,
+          };
+          const nextPercentById: Record<string, number> = {
+            ...existing.lessonPercentById,
+          };
+
+          currentLessons.forEach((l) => {
+            if (!nextStatusById[l.id]) nextStatusById[l.id] = l.status;
+            if (nextPercentById[l.id] === undefined) {
+              nextPercentById[l.id] = l.progressPercent;
+            }
+          });
+
+          nextStatusById[lessonId] = "completed";
+          nextPercentById[lessonId] = 100;
+
+          const nextLesson = currentLessons[targetIndex + 1];
+          if (nextLesson && nextStatusById[nextLesson.id] === "locked") {
+            unlockedNextId = nextLesson.id;
+            nextStatusById[nextLesson.id] = "current";
+            nextPercentById[nextLesson.id] = Math.max(
+              nextPercentById[nextLesson.id] ?? 0,
+              10
+            );
+          }
+
+          const completedCount = Object.values(nextStatusById).filter(
+            (st) => st === "completed"
+          ).length;
+          const earnedSet = new Set(existing.earnedBadgeIds);
+          if (lessonId === "child-1") earnedSet.add("cb-1");
+          if (lessonId === "child-2") earnedSet.add("cb-2");
+          if (completedCount >= 2) earnedSet.add("cb-3");
+
+          const updated: Record<string, ChildProgressRecord> = {
+            ...prevMap,
+            [activeChild.id]: {
+              lessonStatusById: nextStatusById,
+              lessonPercentById: nextPercentById,
+              xpTotal: existing.xpTotal + xpGained,
+              earnedBadgeIds: Array.from(earnedSet),
+            },
+          };
+          persistChildProgressMap(updated);
+          return updated;
+        });
+
+        return { unlockedNextId, xpGained };
+      }
+
+      setProfilesByAge((prevMap) => {
+        const current = prevMap[ageGroup];
+        const currentLessons =
+          ageGroup === "child"
+            ? resolveChildLessons(null, undefined, current.lessons)
+            : current.lessons;
+        const targetIndex = currentLessons.findIndex((l) => l.id === lessonId);
+        if (targetIndex === -1) return prevMap;
+
+        const targetLesson = currentLessons[targetIndex];
+        const wasAlreadyCompleted = targetLesson.status === "completed";
+        xpGained = wasAlreadyCompleted ? 0 : targetLesson.xpReward;
+
+        const updatedLessons: LessonItem[] = currentLessons.map((lesson, idx) => {
           if (idx === targetIndex) {
             return { ...lesson, status: "completed", progressPercent: 100 };
           }
@@ -425,7 +741,14 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
 
       return { unlockedNextId, xpGained };
     },
-    [ageGroup, persistProfile]
+    [
+      activeChild,
+      activeChildProfile.lessons,
+      ageGroup,
+      persistChildProgressMap,
+      persistProfile,
+      profilesByAge.child,
+    ]
   );
 
   const updateFamilyProfile = useCallback(
@@ -469,7 +792,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
 
   const recordQuizAttempt = useCallback(
     (lessonId: string, selectedAnswers: Record<string, number>) => {
-      const lesson = profilesByAge[ageGroup].lessons.find((l) => l.id === lessonId);
+      const lesson = activeProfile.lessons.find((l) => l.id === lessonId);
       if (!lesson) return;
 
       // Update anonymous aggregate missed topic counts
@@ -504,7 +827,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    [ageGroup, profilesByAge]
+    [activeProfile.lessons]
   );
 
   const toggleMissionComplete = useCallback(
@@ -534,16 +857,46 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
 
   const updateLessonProgress = useCallback(
     (lessonId: string, percent: number) => {
-      updateActiveProfile((prev) => ({
-        ...prev,
-        lessons: prev.lessons.map((l) =>
-          l.id === lessonId && l.status !== "completed"
-            ? { ...l, progressPercent: Math.max(l.progressPercent, percent) }
-            : l
-        ),
-      }));
+      if (ageGroup === "child" && activeChild) {
+        setChildProgressById((prevMap) => {
+          const existing =
+            prevMap[activeChild.id] ??
+            createProgressFromLegacyProfile(profilesByAge.child, activeChild.learningPath);
+          const currentStatus = existing.lessonStatusById[lessonId];
+          if (currentStatus === "completed") return prevMap;
+          const prevPct = existing.lessonPercentById[lessonId] ?? 0;
+          const updated: Record<string, ChildProgressRecord> = {
+            ...prevMap,
+            [activeChild.id]: {
+              ...existing,
+              lessonPercentById: {
+                ...existing.lessonPercentById,
+                [lessonId]: Math.max(prevPct, percent),
+              },
+            },
+          };
+          persistChildProgressMap(updated);
+          return updated;
+        });
+        return;
+      }
+
+      updateActiveProfile((prev) => {
+        const baseList =
+          ageGroup === "child"
+            ? resolveChildLessons(null, undefined, prev.lessons)
+            : prev.lessons;
+        return {
+          ...prev,
+          lessons: baseList.map((l) =>
+            l.id === lessonId && l.status !== "completed"
+              ? { ...l, progressPercent: Math.max(l.progressPercent, percent) }
+              : l
+          ),
+        };
+      });
     },
-    [updateActiveProfile]
+    [activeChild, ageGroup, persistChildProgressMap, profilesByAge.child, updateActiveProfile]
   );
 
   const savePrivateReflection = useCallback(
@@ -608,7 +961,7 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
           {
             id: `post-${Date.now()}`,
             anonymousAuthor: handle,
-            avatarColor: ageGroup === "adult" ? "bg-teal-700" : "bg-indigo-600",
+            avatarColor: ageGroup === "adult" ? "bg-secondary" : "bg-primary",
             category,
             content: trimmed,
             reactions: 0,
@@ -841,6 +1194,327 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
     setPendingAgeTarget(group);
   }, []);
 
+  const enterLearningPath = useCallback(
+    (group: AgeGroup, track: AdultTrack | null = null) => {
+      setAgeGroupState(group);
+      setAdultTrack(group === "adult" ? track : null);
+      setSearchQuery("");
+      setMobileMenuOpen(false);
+      setIsLoggedOut(false);
+      setPendingAgeTarget(null);
+      try {
+        localStorage.setItem(ACTIVE_AGE_KEY, group);
+        if (group === "adult" && track) {
+          localStorage.setItem(ADULT_TRACK_KEY, track);
+        } else {
+          localStorage.removeItem(ADULT_TRACK_KEY);
+        }
+      } catch {
+        // Ignore
+      }
+    },
+    []
+  );
+
+  const registerDemoProfile = useCallback(
+    (input: DemoRegistrationInput): RegisteredDemoAccount => {
+      const nowIso = new Date().toISOString();
+      const firstWord = input.displayName.trim().split(/\s+/)[0] || "Learner";
+      const initials = firstWord.slice(0, 2).toUpperCase();
+
+      const newChildren: ManagedChildProfile[] = (input.children ?? []).map((ch, idx) => ({
+        id: `child-${Date.now()}-${idx}`,
+        nickname: ch.nickname.trim().slice(0, 24) || "Learner",
+        age: ch.age,
+        ageBand: ch.age >= 8 ? "8-10" : "5-7",
+        learningPath: ch.learningPath,
+        gender: ch.gender,
+        avatarId: ch.avatarId,
+        createdAt: nowIso,
+      }));
+
+      if (newChildren.length > 0) {
+        setManagedChildren((prev) => {
+          const updated = [...prev, ...newChildren];
+          persistManagedChildren(updated);
+          return updated;
+        });
+
+        setChildProgressById((prevMap) => {
+          const nextMap = { ...prevMap };
+          newChildren.forEach((child) => {
+            nextMap[child.id] = createInitialChildProgress(child.learningPath);
+          });
+          persistChildProgressMap(nextMap);
+          return nextMap;
+        });
+
+        const primaryChild = newChildren[0];
+        setActiveChildId(primaryChild.id);
+        try {
+          localStorage.setItem(ACTIVE_CHILD_ID_KEY, primaryChild.id);
+        } catch {
+          // Ignore
+        }
+
+        const pinToUse =
+          input.parentPin && /^\d{4}$/.test(input.parentPin) ? input.parentPin : undefined;
+        updateParentEducator({
+          pinConfigured: Boolean(pinToUse) || parentEducator.pinConfigured,
+          familyNickname: primaryChild.nickname,
+          childAvatarId: primaryChild.avatarId,
+          childAgeBand: primaryChild.ageBand,
+          guardianConsentGranted: true,
+          ...(pinToUse
+            ? {
+                guardianPasscode: pinToUse,
+                agePasscodes: {
+                  ...parentEducator.agePasscodes,
+                  child: pinToUse,
+                  teen: parentEducator.agePasscodes.teen || pinToUse,
+                  adult: parentEducator.agePasscodes.adult || pinToUse,
+                },
+              }
+            : {}),
+        });
+      } else if (input.ageGroup === "teen" || input.ageGroup === "adult") {
+        updateProfileForGroup(input.ageGroup, (prev) => ({
+          ...prev,
+          displayName: input.displayName.trim() || prev.displayName,
+          learnerFirstName: firstWord,
+          avatarInitials: initials,
+        }));
+      }
+
+      const account: RegisteredDemoAccount = {
+        id: `reg-${Date.now()}`,
+        ageGroup: input.ageGroup,
+        adultTrack: input.adultTrack,
+        displayName: input.displayName.trim() || "Demo Learner",
+        ageLabel: input.ageLabel,
+        guardianName: input.guardianName?.trim() || undefined,
+        guardianConsentStatus: input.guardianConsentStatus,
+        familySpaceName: input.familySpaceName?.trim() || undefined,
+        childNicknames:
+          newChildren.length > 0 ? newChildren.map((c) => c.nickname) : undefined,
+        createdAt: nowIso,
+      };
+
+      setRegisteredAccounts((prev) => {
+        const updated = [...prev, account];
+        try {
+          localStorage.setItem(REGISTERED_ACCOUNTS_KEY, JSON.stringify(updated));
+        } catch {
+          // Ignore
+        }
+        return updated;
+      });
+
+      return account;
+    },
+    [
+      parentEducator.agePasscodes,
+      parentEducator.pinConfigured,
+      persistChildProgressMap,
+      persistManagedChildren,
+      updateParentEducator,
+      updateProfileForGroup,
+    ]
+  );
+
+  const selectActiveChild = useCallback(
+    (childId: string) => {
+      const target = managedChildren.find((c) => c.id === childId);
+      if (!target) return;
+      setActiveChildId(target.id);
+      try {
+        localStorage.setItem(ACTIVE_CHILD_ID_KEY, target.id);
+      } catch {
+        // Ignore
+      }
+      updateParentEducator({
+        familyNickname: target.nickname,
+        childAvatarId: target.avatarId,
+        childAgeBand: target.ageBand,
+      });
+    },
+    [managedChildren, updateParentEducator]
+  );
+
+  const addManagedChild = useCallback(
+    (input: {
+      nickname: string;
+      age: number;
+      learningPath?: ChildLearningPath;
+      gender?: "prefer_not_to_say" | "girl" | "boy";
+      avatarId: ChildAvatarId;
+      pin?: string;
+    }): ManagedChildProfile => {
+      const nowIso = new Date().toISOString();
+      const newChild: ManagedChildProfile = {
+        id: `child-${Date.now()}`,
+        nickname: input.nickname.trim().slice(0, 24) || "Learner",
+        age: Math.min(10, Math.max(5, input.age)),
+        ageBand: input.age >= 8 ? "8-10" : "5-7",
+        learningPath: input.learningPath,
+        gender: input.gender,
+        avatarId: input.avatarId,
+        createdAt: nowIso,
+      };
+
+      setManagedChildren((prev) => {
+        const updated = [...prev, newChild];
+        persistManagedChildren(updated);
+        return updated;
+      });
+
+      setChildProgressById((prevMap) => {
+        const nextMap = {
+          ...prevMap,
+          [newChild.id]: createInitialChildProgress(newChild.learningPath),
+        };
+        persistChildProgressMap(nextMap);
+        return nextMap;
+      });
+
+      if (!activeChildId) {
+        setActiveChildId(newChild.id);
+        try {
+          localStorage.setItem(ACTIVE_CHILD_ID_KEY, newChild.id);
+        } catch {
+          // Ignore
+        }
+      }
+
+      if (input.pin && /^\d{4}$/.test(input.pin)) {
+        updateParentEducator({
+          pinConfigured: true,
+          guardianPasscode: input.pin,
+          agePasscodes: {
+            ...parentEducator.agePasscodes,
+            child: input.pin,
+          },
+        });
+      }
+
+      return newChild;
+    },
+    [
+      activeChildId,
+      parentEducator.agePasscodes,
+      persistChildProgressMap,
+      persistManagedChildren,
+      updateParentEducator,
+    ]
+  );
+
+  const setChildLearningPath = useCallback(
+    (childId: string, path: ChildLearningPath) => {
+      setManagedChildren((prev) => {
+        const updated = prev.map((c) =>
+          c.id === childId ? { ...c, learningPath: path } : c
+        );
+        persistManagedChildren(updated);
+        return updated;
+      });
+
+      setChildProgressById((prevMap) => {
+        const existing =
+          prevMap[childId] ??
+          createProgressFromLegacyProfile(profilesByAge.child, path);
+        const nextStatusById: Record<string, LessonStatus> = {
+          ...existing.lessonStatusById,
+        };
+        if (path === "girls" && !nextStatusById["girl-1"]) {
+          nextStatusById["girl-1"] = "current";
+        }
+        if (path === "boys" && !nextStatusById["boy-1"]) {
+          nextStatusById["boy-1"] = "current";
+        }
+        const updated: Record<string, ChildProgressRecord> = {
+          ...prevMap,
+          [childId]: {
+            ...existing,
+            lessonStatusById: nextStatusById,
+          },
+        };
+        persistChildProgressMap(updated);
+        return updated;
+      });
+    },
+    [persistChildProgressMap, persistManagedChildren, profilesByAge.child]
+  );
+
+  const chooseLegacyChildPath = useCallback(
+    (path: ChildLearningPath) => {
+      const nowIso = new Date().toISOString();
+      const nick =
+        parentEducator.familyNickname.trim() ||
+        profilesByAge.child.learnerFirstName ||
+        "Maya";
+      const age = parentEducator.childAgeBand === "8-10" ? 9 : 6;
+      const newChild: ManagedChildProfile = {
+        id: `child-${Date.now()}`,
+        nickname: nick.slice(0, 24),
+        age,
+        ageBand: parentEducator.childAgeBand,
+        learningPath: path,
+        avatarId: parentEducator.childAvatarId,
+        createdAt: nowIso,
+      };
+
+      setManagedChildren((prev) => {
+        const updated = [...prev, newChild];
+        persistManagedChildren(updated);
+        return updated;
+      });
+
+      setChildProgressById((prevMap) => {
+        const updated: Record<string, ChildProgressRecord> = {
+          ...prevMap,
+          [newChild.id]: createProgressFromLegacyProfile(profilesByAge.child, path),
+        };
+        persistChildProgressMap(updated);
+        return updated;
+      });
+
+      setActiveChildId(newChild.id);
+      try {
+        localStorage.setItem(ACTIVE_CHILD_ID_KEY, newChild.id);
+      } catch {
+        // Ignore
+      }
+    },
+    [
+      parentEducator.childAgeBand,
+      parentEducator.childAvatarId,
+      parentEducator.familyNickname,
+      persistChildProgressMap,
+      persistManagedChildren,
+      profilesByAge.child,
+    ]
+  );
+
+  const getChildCompletionSummary = useCallback(
+    (childId: string) => {
+      const child = managedChildren.find((c) => c.id === childId);
+      if (!child) return { completed: 0, total: 1, percent: 0 };
+      const lessons = resolveChildLessons(
+        child.learningPath,
+        childProgressById[child.id],
+        profilesByAge.child.lessons
+      );
+      const completed = lessons.filter((l) => l.status === "completed").length;
+      const total = Math.max(1, lessons.length);
+      return {
+        completed,
+        total,
+        percent: Math.round((completed / total) * 100),
+      };
+    },
+    [childProgressById, managedChildren, profilesByAge.child.lessons]
+  );
+
   const resetCurrentAgeDemoData = useCallback(() => {
     const fresh = getInitialProfileForAge(ageGroup);
     persistProfile(ageGroup, fresh);
@@ -871,7 +1545,8 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<SafeStepsContextValue>(
     () => ({
       ageGroup,
-      profile: profilesByAge[ageGroup],
+      adultTrack,
+      profile: activeProfile,
       allCommunityPostsForModerator,
       moderatorLogs,
       accessibility,
@@ -887,6 +1562,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       isLoggedOut,
       pendingAgeTarget,
       tutorMessages: tutorByAge[ageGroup],
+      registeredAccounts,
+      managedChildren,
+      activeChildId,
+      activeChild,
+      childProgressById,
       setAgeGroup,
       cancelAgeSwitch,
       confirmAgeSwitchWithPasscode,
@@ -917,11 +1597,19 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       resetTutorChat,
       logout,
       signInAsAgeGroup,
+      enterLearningPath,
+      registerDemoProfile,
+      selectActiveChild,
+      addManagedChild,
+      setChildLearningPath,
+      chooseLegacyChildPath,
+      getChildCompletionSummary,
       resetCurrentAgeDemoData,
     }),
     [
       ageGroup,
-      profilesByAge,
+      adultTrack,
+      activeProfile,
       allCommunityPostsForModerator,
       moderatorLogs,
       accessibility,
@@ -937,6 +1625,11 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       isLoggedOut,
       pendingAgeTarget,
       tutorByAge,
+      registeredAccounts,
+      managedChildren,
+      activeChildId,
+      activeChild,
+      childProgressById,
       setAgeGroup,
       cancelAgeSwitch,
       confirmAgeSwitchWithPasscode,
@@ -966,6 +1659,13 @@ export function SafeStepsProvider({ children }: { children: React.ReactNode }) {
       resetTutorChat,
       logout,
       signInAsAgeGroup,
+      enterLearningPath,
+      registerDemoProfile,
+      selectActiveChild,
+      addManagedChild,
+      setChildLearningPath,
+      chooseLegacyChildPath,
+      getChildCompletionSummary,
       resetCurrentAgeDemoData,
     ]
   );

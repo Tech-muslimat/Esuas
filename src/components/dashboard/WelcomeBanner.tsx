@@ -36,11 +36,11 @@ export function WelcomeBanner() {
         <div className="space-y-3 max-w-xl">
           <div className="inline-flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
-              <Award className="h-3.5 w-3.5 text-amber-300" />
+              <Award className="h-3.5 w-3.5 text-[#ffd5ca]" />
               Level {profile.level} • {profile.levelTitle}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/20 px-3 py-1 text-xs font-semibold text-amber-200">
-              <Flame className="h-3.5 w-3.5 text-amber-300" />
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-eswas-coral/25 px-3 py-1 text-xs font-semibold text-[#ffe2da]">
+              <Flame className="h-3.5 w-3.5 text-[#ffd5ca]" />
               {profile.streakDays}-day streak
             </span>
             {accessibility.readAloudEnabled && (
